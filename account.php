@@ -1,10 +1,28 @@
 <?php
 require __DIR__ . '/auth.php';
+require __DIR__ . '/settings_db.php';
 require_login_page();
 $me = current_account();
 $error = ''; $ok = false;
+$gErr = ''; $gOk = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'gemini') {
+    // Clé Gemini du compte (Ambiance : invente les lieux inconnus)
+    if (!csrf_check($_POST['csrf'] ?? '')) {
+        $gErr = 'Jeton invalide, réessaie.';
+    } elseif (isset($_POST['remove'])) {
+        set_account_setting('gemini_api_key', '');
+        $gOk = 'Clé supprimée.';
+    } else {
+        $key = trim($_POST['gemini_key'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_\-]{30,60}$/', $key)) {
+            $gErr = 'Ça ne ressemble pas à une clé Gemini (elle commence en général par « AIza »).';
+        } else {
+            set_account_setting('gemini_api_key', $key);
+            $gOk = 'Clé enregistrée ✅';
+        }
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cur = $_POST['current'] ?? '';
     $new = $_POST['new'] ?? '';
     $new2 = $_POST['new2'] ?? '';
@@ -53,6 +71,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="mb-3"><label>Nouveau mot de passe (8+)</label><input type="password" name="new" class="form-control" required></div>
             <div class="mb-3"><label>Confirmer</label><input type="password" name="new2" class="form-control" required></div>
             <div class="d-grid"><button class="btn btn-primary">Mettre à jour</button></div>
+        </form>
+    </div>
+
+    <?php $gKey = account_setting('gemini_api_key'); ?>
+    <div class="card p-4 shadow-sm mt-4" id="gemini">
+        <h2 style="font-size:1.05rem;font-weight:700;" class="mb-1">Clé Gemini</h2>
+        <p class="text-muted mb-3" style="font-size:.9rem;">Utilisée par 🎭 Ambiance pour inventer la lumière et le fond sonore
+            d'un lieu qui n'est pas dans les presets. Sans clé, seuls les presets répondent.
+            Crée-la sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>
+            (idéalement dans un projet avec plafond de budget).</p>
+        <?php if ($gOk): ?><div class="alert alert-success py-2"><?= htmlspecialchars($gOk) ?></div><?php endif; ?>
+        <?php if ($gErr): ?><div class="alert alert-danger py-2"><?= htmlspecialchars($gErr) ?></div><?php endif; ?>
+        <form method="post" autocomplete="off">
+            <input type="hidden" name="form" value="gemini">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
+            <div class="mb-3">
+                <label>Clé API<?= $gKey ? ' — enregistrée : <code>…' . htmlspecialchars(substr($gKey, -4)) . '</code>' : '' ?></label>
+                <input type="password" name="gemini_key" class="form-control" placeholder="<?= $gKey ? 'Coller une nouvelle clé pour la remplacer' : 'AIza…' ?>"
+                       autocomplete="new-password" spellcheck="false">
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary flex-fill">Enregistrer</button>
+                <?php if ($gKey): ?><button class="btn btn-outline-danger" name="remove" value="1" formnovalidate>Supprimer</button><?php endif; ?>
+            </div>
         </form>
     </div>
 </div>

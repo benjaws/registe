@@ -152,29 +152,28 @@ Connecte-toi, puis va dans **⚙️ Paramètres** pour :
   `/` recherche Spotify, `B` base lumière, `N` noir complet, `1`–`9` séquences, `G` GO,
   `Échap` arrêter la séquence, `?` aide.
 
-### Ambiance (deux mots → lumière + nappe)
+### Ambiance (deux mots → lumière + fond sonore)
 
 Carte **🎭 Ambiance** en haut de la colonne lumières (raccourci `A`) : tape le lieu ou la situation
 entendus (« hôpital abandonné », « banquet médiéval ») puis `Entrée`. Régiste applique aussitôt un preset
 lumière (couleurs réparties sur les projecteurs + effet : flammes, bougie, respiration, vagues, néon,
-orage, battement de cœur) et lance une **nappe sonore** synthétisée dans le navigateur (drone, vent, pluie,
-feu, foule, oiseaux, cloches, gouttes, tic-tac…). `↓` / `Tab` choisissent une suggestion.
+orage, battement de cœur) et lance un **fond sonore** en boucle, fait de couches (vent, pluie, feu, foule,
+oiseaux, cloches, gouttes, tic-tac, accord tenu…). `↓` / `Tab` choisissent une suggestion.
 
 - **30 lieux d'impro** prêts (`data/ambiance_presets.json`), accents, pluriels et fautes de frappe tolérés.
 - Lieu inconnu → **Gemini** invente l'ambiance (1 à 2 s), puis elle est **retenue pour le compte** :
   la fois suivante, c'est instantané. Clic droit sur une ambiance apprise (bordure pointillée) pour l'oublier.
   Sans clé Gemini (ou s'il ne répond pas), Régiste prend le preset le plus proche.
 - L'intensité de l'ambiance porte sur les couleurs : le curseur **Intensité** reste ton grand master.
-- La nappe s'arrête au **Stopper**, à « Couper le son » (tablette) ou via **🔇 Couper la nappe**.
-- Dans le dock : chaque ambiance peut aller sur une touche (groupe *Ambiances*), plus « Taper un lieu » et « Couper nappe ».
-- Pour remplacer la synthèse par de vrais sons, dépose des boucles dans `nappes/` : un fichier nommé
-  d'après l'id de l'ambiance (`medieval.mp3`, `orage-pluie.ogg`) remplace toute la nappe ; un fichier nommé
-  d'après une couche (`crowd-bistrot.mp3`, `wind.ogg`) remplace cette couche partout.
+- Le fond sonore s'arrête au **Stopper**, à « Couper le son » (tablette) ou via **🔇 Couper le fond sonore**.
+- Dans le dock : chaque ambiance peut aller sur une touche (groupe *Ambiances*), plus « Taper un lieu » et « Couper fond ».
+- **⚙️ Paramètres → 🔊 Fonds sonores** : dépose un vrai enregistrement par couche (rangé dans `nappes/<compte>/`).
+  Sans fichier, vent, pluie, vagues, feu, accord tenu… sont synthétisés ; foule, oiseaux et cloches restent muets.
 
-Configuration dans `.env` (facultatif) :
+La clé Gemini se colle dans **👤 Mon compte → Clé Gemini** (par compagnie). À défaut, celle du serveur (`.env`) :
 
 ```dotenv
-GEMINI_API_KEY=AIza...        # sans cette ligne : presets seulement
+GEMINI_API_KEY=AIza...        # sans clé : presets seulement
 GEMINI_MODEL=gemini-3.8-flash
 GEMINI_TIMEOUT=10
 ```
@@ -189,6 +188,8 @@ pilote Régiste via **WebHID** (Chrome/Edge). Tout se règle dans **⚙️ Param
   (lecture, suivant, volume, fondu, Local↔Spotify, un mp3 précis), lumières (base, noir,
   intensité ±, une couleur pour tous ou pour un projecteur), séquences (par nom ou par position),
   ambiances, GO et arrêt de séquence ;
+- **pages** (jusqu'à 10) : « + Page », nom de la page, puis une touche « Page suivante / précédente » ou
+  « Aller à … » (groupe *Pages*) pour passer de l'une à l'autre. Les boutons latéraux sont recopiés sur la nouvelle page ;
 - **Enregistrer** : la disposition est gardée par compte, et la régie la reprend dès que tu reviens sur son onglet.
 
 Dans la régie, les touches affichent l'état en direct : chrono sur « Jouer », séquence en cours encadrée,
@@ -247,7 +248,7 @@ l'exigent).
 
 Les grands chantiers à venir (par ordre d'envie, pas forcément de priorité) :
 
-- [x] **Ambiance** — deux mots entendus → preset lumière + nappe sonore (presets + Gemini).
+- [x] **Ambiance** — deux mots entendus → preset lumière + fond sonore (presets + Gemini).
 - [ ] **LLM multi-fournisseurs (dont Ollama)** — rendre la génération de thèmes agnostique :
   pouvoir brancher au choix Claude/Anthropic, un **modèle local via [Ollama](https://ollama.com)**
   (hors-ligne, sans clé ni coût), etc. Abandon d'OpenAI.

@@ -1,19 +1,20 @@
 // Ambiance : on tape deux mots entendus (« hôpital abandonné », « banquet médiéval »)
-// → preset lumière (DMX.setScene : couleurs, intensité, effet) + nappe sonore synthétisée.
+// → preset lumière (DMX.setScene : couleurs, intensité, effet) + fond sonore en boucle.
 // Résolution côté serveur (ambiance.php) : presets → ambiances apprises → Gemini.
-// Des fichiers dans nappes/ remplacent les couches synthétiques (voir nappes/LISEZMOI.md).
+// Fond sonore = superposition de couches (vent, pluie, foule…). Chaque couche joue le vrai
+// enregistrement déposé dans Paramètres → Fonds sonores ; sinon une synthèse pour celles qui
+// sonnent juste (vent, pluie, vagues…) ; foule, oiseaux et cloches restent muets sans fichier.
 
 (function () {
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const SRC = { preset: 'preset', appris: 'déjà apprise', gemini: 'inventée par Gemini', 'approché': 'preset approché' };
     const EFFECT = { static: 'fixe', fire: 'flammes', candle: 'bougie', pulse: 'respiration', wave: 'vagues',
                      heartbeat: 'battement', flicker: 'néon', storm: 'orage' };
-    let presets = [], nappes = [], current = null, sugg = [], sel = -1;
+    let presets = [], sounds = {}, current = null, sugg = [], sel = -1;
 
     // =====================================================================
-    //  Nappes sonores (Web Audio)
+    //  Fond sonore (Web Audio)
     // =====================================================================
     let ctx = null, master = null, bus = null, jobs = [], noiseBuf = null;
     function audio() {
@@ -88,23 +89,18 @@
                 blip(out, next, { f0: 70, f1: 40, dur: 0.18, gain: 0.9 }); blip(out, next + 0.28, { f0: 60, f1: 35, dur: 0.16, gain: 0.6 }); next += 1.1; } }); },
         waves(out) { const lp = filt('lowpass', 700), g = ctx.createGain();
             noise().connect(lp).connect(g).connect(out); lfo(g.gain, 0.09, 0.45, 0.5); lfo(lp.frequency, 0.09, 400, 800); },
-        crowd(out) { [350, 700, 1100, 1700].forEach((f, i) => { const bp = filt('bandpass', f, 4), g = ctx.createGain();
-            noise().connect(bp).connect(g).connect(out); lfo(g.gain, 1.3 + i * 0.7, 0.25, 0.35); lfo(bp.frequency, 0.3 + i * 0.2, f * 0.2, f); }); },
-        birds(out) { every(0.6, 3.5, t => { const n = 1 + (Math.random() * 4 | 0), f = 2500 + Math.random() * 2500;
-            for (let k = 0; k < n; k++) blip(out, t + k * 0.11, { f0: f, f1: f * (1.2 + Math.random() * 0.4), dur: 0.08, gain: 0.12 }); }); },
-        bells(out) { every(5, 12, t => { const f = [196, 220, 261.6, 293.7][Math.random() * 4 | 0];
-            [1, 2.76, 5.4, 8.93].forEach((m, k) => blip(out, t, { f0: f * m, dur: 4 / (k + 1), gain: 0.2 / (k + 1) })); }); },
+        // crowd, birds, bells : pas de synthèse (sonnait faux) → uniquement un vrai enregistrement
         drip(out) { every(0.5, 2.5, t => blip(out, t, { f0: 900 + Math.random() * 500, f1: 300, dur: 0.12, gain: 0.35 })); },
         clock(out) { let k = 0; every(1, 1, t => burst(out, t, { dur: 0.03, f: (k++ % 2) ? 2600 : 3400, q: 8, gain: 0.8 })); },
     };
     const files = {};
-    async function fileLayer(out, name, gain) {
+    async function fileLayer(out, url, gain) {
         try {
-            const buf = files[name] || (files[name] = await fetch('nappes/' + encodeURIComponent(name))
+            const buf = files[url] || (files[url] = await fetch(url)
                 .then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)));
             const s = ctx.createBufferSource(), g = ctx.createGain();
             s.buffer = buf; s.loop = true; g.gain.value = gain; s.connect(g).connect(out); s.start();
-        } catch (e) { console.warn('Nappe', name, e); }
+        } catch (e) { console.warn('Fond sonore', url, e); }
     }
     function fadeOutBus(fade) {
         jobs.forEach(j => j.alive = false); jobs = [];
@@ -119,13 +115,10 @@
         fadeOutBus(fade);
         bus = ctx.createGain(); bus.gain.value = 0; bus.connect(master); bus.gain.linearRampToValueAtTime(1, now + fade);
         const snd = p.sound || {};
-        // fichier nommé d'après l'ambiance (« medieval-taverne.mp3 ») : remplace toute la nappe
-        const own = nappes.find(f => norm(f).startsWith(norm(p.id) + '-') || norm(f).split('.')[0] === norm(p.id));
-        if (own) return fileLayer(bus, own, 0.9);
         Object.entries(snd.layers || {}).forEach(([name, g]) => {
             const lg = ctx.createGain(); lg.gain.value = g * 0.6; lg.connect(bus);
-            const file = nappes.find(f => norm(f).startsWith(name));   // « crowd-bistrot.mp3 » remplace la couche crowd
-            if (file) fileLayer(lg, file, 1); else if (LAYERS[name]) LAYERS[name](lg, snd.mood);
+            if (sounds[name]) fileLayer(lg, sounds[name].url, 1.4);      // vrai enregistrement
+            else if (LAYERS[name]) LAYERS[name](lg, snd.mood);           // synthèse
         });
         setSoundBtn(true);
     }
@@ -189,14 +182,14 @@
         try {
             const [r, n] = await Promise.all([
                 fetch('ambiance.php', { cache: 'no-store' }).then(x => x.json()),
-                fetch('nappes/index.php', { cache: 'no-store' }).then(x => x.ok ? x.json() : []).catch(() => []),
+                fetch('ambiance_sounds.php', { cache: 'no-store' }).then(x => x.ok ? x.json() : {}).catch(() => ({})),
             ]);
-            presets = r.presets || []; nappes = Array.isArray(n) ? n : [];
+            presets = r.presets || []; sounds = n || {};
             const b = $('ambLlm');
             if (b) { b.textContent = r.llm ? 'Gemini · ' + r.model : 'presets seuls';
                      b.className = 'badge ' + (r.llm ? 'bg-success' : 'bg-secondary');
                      b.title = r.llm ? 'Les lieux inconnus sont inventés par Gemini puis retenus'
-                                     : 'GEMINI_API_KEY absente du .env : seuls les presets répondent'; }
+                                     : 'Pas de clé Gemini (👤 Mon compte) : seuls les presets répondent'; }
             renderGrid();
         } catch (e) { console.error('Ambiance', e); }
     }
@@ -242,7 +235,7 @@
                 body: JSON.stringify({ action: 'forget', id: b.dataset.amb }) });
             msg('Ambiance oubliée'); load();
         });
-        $('ambStopSound').addEventListener('click', () => { stopSound(2); msg('Nappe coupée'); });
+        $('ambStopSound').addEventListener('click', () => { stopSound(2); msg('Fond sonore coupé'); });
         $('ambVol').addEventListener('input', e => { if (master) master.gain.value = e.target.value / 100; });
         // A : aller au champ Ambiance (même hors du champ, comme les autres raccourcis)
         if (window.RegisteKeys) window.RegisteKeys.KEYS['a'] = focus;

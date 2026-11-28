@@ -26,17 +26,29 @@ $in = json_decode(file_get_contents('php://input'), true);
 if (!is_array($in)) { http_response_code(400); echo json_encode(['error' => 'JSON invalide']); exit; }
 
 // Ne garde que des champs connus et bornés
-$keys = [];
-foreach ((array)($in['keys'] ?? []) as $pos => $action) {
-    if (!preg_match('/^[0-2],[0-5]$/', (string)$pos)) continue;
-    if (!is_string($action) || !preg_match('/^[A-Za-z0-9:_.\-#%@ ]{0,300}$/u', $action)) continue;
-    if ($action !== '') $keys[$pos] = $action;
+function clean_keys($raw) {
+    $keys = [];
+    foreach ((array)$raw as $pos => $action) {
+        if (!preg_match('/^[0-2],[0-5]$/', (string)$pos)) continue;
+        if (!is_string($action) || !preg_match('/^[A-Za-z0-9:_.\-#%@ ]{0,300}$/u', $action)) continue;
+        if ($action !== '') $keys[$pos] = $action;
+    }
+    return (object)$keys;
 }
+// Pages (version 2) ; une ancienne disposition { keys } devient la page 1
+$rawPages = isset($in['pages']) && is_array($in['pages']) ? $in['pages'] : [['name' => 'Page 1', 'keys' => $in['keys'] ?? []]];
+$pages = [];
+foreach (array_slice($rawPages, 0, 10) as $i => $p) {
+    if (!is_array($p)) continue;
+    $name = trim(preg_replace('/[\x00-\x1F]/u', '', mb_substr((string)($p['name'] ?? ''), 0, 20)));
+    $pages[] = ['name' => $name !== '' ? $name : 'Page ' . ($i + 1), 'keys' => clean_keys($p['keys'] ?? [])];
+}
+if (!$pages) $pages = [['name' => 'Page 1', 'keys' => (object)[]]];
 $layout = [
-    'version'    => 1,
+    'version'    => 2,
     'brightness' => max(0, min(100, (int)($in['brightness'] ?? 70))),
-    'rotation'   => in_array((int)($in['rotation'] ?? 270), [0, 90, 180, 270], true) ? (int)$in['rotation'] : 270,
-    'keys'       => (object)$keys,
+    'rotation'   => in_array($rot = (int)($in['rotation'] ?? 270), [0, 90, 180, 270], true) ? $rot : 270,
+    'pages'      => $pages,
 ];
 $json = json_encode($layout, JSON_UNESCAPED_UNICODE);
 

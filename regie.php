@@ -116,7 +116,7 @@
 
       <!-- Colonne droite : Lumières DMX -->
       <div class="col-12 col-lg-8 d-flex flex-column gap-4">
-        <!-- Ambiance : deux mots entendus → lumière + nappe sonore -->
+        <!-- Ambiance : deux mots entendus → lumière + fond sonore -->
         <div class="card shadow-sm" id="ambCard">
           <div class="card-header d-flex justify-content-between align-items-center">
             <span>🎭 Ambiance <span class="text-muted small">— tape le lieu entendu, Entrée</span></span>
@@ -132,9 +132,9 @@
             <div id="ambMsg" class="amb-msg"></div>
             <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
               <div id="ambNow" class="amb-now flex-grow-1"><span class="text-muted">Aucune ambiance</span></div>
-              <label class="small d-flex align-items-center gap-2 mb-0">Nappe
+              <label class="small d-flex align-items-center gap-2 mb-0">Fond sonore
                 <input type="range" id="ambVol" min="0" max="100" value="60" class="form-range" style="width:110px;"></label>
-              <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary" disabled>🔇 Couper la nappe</button>
+              <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary" disabled>🔇 Couper le fond sonore</button>
             </div>
             <details class="mt-2">
               <summary class="small text-muted">Toutes les ambiances (<span id="ambCount">0</span>)</summary>
@@ -258,7 +258,7 @@
 <script src="spotify.js?v=4"></script>
 <script src="sequences.js?v=2"></script>
 <script src="keys.js?v=3"></script>
-<script src="ambiance.js?v=1"></script>
-<script src="dock.js?v=3"></script>
+<script src="ambiance.js?v=2"></script>
+<script src="dock.js?v=5"></script>
 </body>
 </html>

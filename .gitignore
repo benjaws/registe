@@ -29,8 +29,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-# === Nappes sonores (Ambiance) ===
-nappes/*.mp3
-nappes/*.wav
-nappes/*.ogg
-nappes/*.m4a
+# === Fonds sonores déposés par les comptes (Ambiance) ===
+nappes/

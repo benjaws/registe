@@ -288,10 +288,16 @@
         'seq:stop': { group: 'Séquences', icon: '⏹️', label: 'Arrêter séq.', bg: '#38424d',
             run: () => { if (S() && S().state()) { S().stop(); toast('⏹ Séquence arrêtée'); } },
             face: f => ({ ...f, dim: !(S() && S().state()) }) },
+        'page:next': { group: 'Pages', icon: '➡️', label: 'Page suivante', bg: '#0f5f6b',
+            run: () => goPage(page + 1),
+            face: f => ({ ...f, label: pageName(page + 1), big: (page + 1) + '/' + layout.pages.length, dim: layout.pages.length < 2 }) },
+        'page:prev': { group: 'Pages', icon: '⬅️', label: 'Page précédente', bg: '#0f5f6b',
+            run: () => goPage(page - 1),
+            face: f => ({ ...f, label: pageName(page - 1), big: (page + 1) + '/' + layout.pages.length, dim: layout.pages.length < 2 }) },
         'amb:focus': { group: 'Ambiance', icon: '🎭', label: 'Taper un lieu', bg: '#5b3a8c',
             run: () => A() && A().focus() },
-        'amb:stop': { group: 'Ambiance', icon: '🔇', label: 'Couper nappe', bg: '#38424d',
-            run: () => { if (A()) { A().stopSound(2); toast('🔇 Nappe coupée'); } },
+        'amb:stop': { group: 'Ambiance', icon: '🔇', label: 'Couper fond', bg: '#38424d',
+            run: () => { if (A()) { A().stopSound(2); toast('🔇 Fond sonore coupé'); } },
             face: f => ({ ...f, dim: !(A() && A().isPlaying()) }) },
     };
 
@@ -306,6 +312,12 @@
             return { icon: '🎬', label: 'Séquence ' + (i + 1), bg: '#4b3a8c',
                 run: () => { const s = seq(); if (s) { S().runIndex(i); toast('🎬 ' + s.name); } },
                 face: f => { const s = seq(); return s ? { ...f, label: s.name, active: seqRunning(s) } : { ...f, dim: true }; } };
+        }
+        if ((m = /^page:(\d+)$/.exec(id))) {
+            const i = +m[1];
+            return { icon: '📄', label: 'Page ' + (i + 1), bg: '#0f5f6b',
+                run: () => goPage(i),
+                face: f => layout.pages[i] ? { ...f, label: layout.pages[i].name, active: page === i } : { ...f, label: '(supprimée)', dim: true } };
         }
         if ((m = /^amb:(.+)$/.exec(id))) {
             const amb = () => ambList().find(p => p.id === m[1]);
@@ -369,6 +381,7 @@
         const fixtures = [{ id: 'all', name: 'Tous' }].concat(fixturesList());
         fixtures.forEach(fx => Object.entries(COLOR).forEach(([k, c]) =>
             out.push({ id: 'light:color:' + fx.id + ':' + k, group: 'Couleurs — ' + fx.name, label: c.label })));
+        layout.pages.forEach((p, i) => out.push({ id: 'page:' + i, group: 'Pages', label: '📄 Aller à « ' + p.name + ' »' }));
         ambList().forEach(p => out.push({ id: 'amb:' + p.id, group: 'Ambiances', label: (p.emoji || '🎭') + ' ' + p.name }));
         musics.forEach(m => out.push({ id: 'mp3:' + m.filename, group: 'Jouer un mp3', label: '🎵 ' + (m.title || m.filename) }));
         return out;
@@ -377,22 +390,45 @@
     // ---------------------------------------------------------------------
     //  Disposition
     // ---------------------------------------------------------------------
-    const DEFAULT_LAYOUT = {
-        version: 1, brightness: 70, rotation: 270,
-        keys: {
+    const DEFAULT_KEYS = {
             '0,0': 'impro:validate', '0,1': 'impro:play', '0,2': 'impro:stop', '0,3': 'seq:go', '0,4': 'seq:stop',
             '1,0': 'seqi:0', '1,1': 'seqi:1', '1,2': 'seqi:2', '1,3': 'seqi:3', '1,4': 'seqi:4',
             '2,0': 'music:toggle', '2,1': 'music:prev', '2,2': 'music:next', '2,3': 'music:voldown', '2,4': 'music:volup',
             '0,5': 'light:blackout', '1,5': 'light:warm', '2,5': 'music:fade',
-        },
     };
+    const DEFAULT_LAYOUT = { version: 2, brightness: 70, rotation: 270, pages: [{ name: 'Page 1', keys: DEFAULT_KEYS }] };
     let layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+
+    // Pages : la page affichée sur le dock (régie) ou en cours d'édition (Paramètres)
+    let page = SETTINGS ? 0 : (+localStorage.getItem('registe.dockPage') || 0);
+    const keys = () => (layout.pages[page] || layout.pages[0]).keys;
+    const wrapPage = i => ((i % layout.pages.length) + layout.pages.length) % layout.pages.length;
+    const pageName = i => layout.pages[wrapPage(i)].name;
+    function goPage(i) {
+        page = wrapPage(i);
+        if (!SETTINGS) { localStorage.setItem('registe.dockPage', page); toast('📄 ' + pageName(page)); }
+        sentSig = {}; gridSig = '';
+        if (modalOpen) { renderPages(); renderGrid(); renderPicker(); }
+        sync();
+    }
+    function normalizeLayout(l) {
+        const out = { ...DEFAULT_LAYOUT, ...(l || {}) };
+        if (!Array.isArray(out.pages) || !out.pages.length) {
+            const k = l && l.keys && !Array.isArray(l.keys) ? l.keys : DEFAULT_KEYS;   // ancienne disposition (1 page)
+            out.pages = [{ name: 'Page 1', keys: k }];
+        }
+        out.pages = out.pages.map((p, i) => ({ name: (p && p.name) || 'Page ' + (i + 1), keys: (p && p.keys && !Array.isArray(p.keys)) ? p.keys : {} }));
+        delete out.keys;
+        out.version = 2;
+        return out;
+    }
 
     async function loadLayout() {
         try {
             const r = await fetch(BASE + 'dock_layout.php', { cache: 'no-store' });
             const l = r.ok ? await r.json() : null;
-            if (l && l.keys) layout = { ...DEFAULT_LAYOUT, ...l, keys: Array.isArray(l.keys) ? {} : l.keys };
+            if (l) layout = normalizeLayout(l);
+            page = wrapPage(page);
         } catch (e) { /* disposition par défaut */ }
     }
     async function saveLayout() {
@@ -405,7 +441,7 @@
     function pressAt(r, c) {
         flashCell(r, c);
         if (SETTINGS) return;              // Paramètres : on repère la touche, on ne déclenche rien
-        const a = resolve(layout.keys[r + ',' + c]);
+        const a = resolve(keys()[r + ',' + c]);
         if (!a) return;
         try { a.run(); } catch (e) { console.error('[Dock] action', e); }
         setTimeout(sync, 60);
@@ -505,7 +541,7 @@
             let changed = false;
             for (let r = 0; r < ROWS; r++) for (let c = 0; c < SCREEN_COLS; c++) {
                 const pos = r + ',' + c;
-                const f = faceOf(layout.keys[pos]);
+                const f = faceOf(keys()[pos]);
                 const sig = JSON.stringify([f, f && f.blink ? blinkOn : 0, layout.rotation]);
                 if (sentSig[pos] === sig) continue;
                 const jpeg = await toJpeg(f);
@@ -531,7 +567,7 @@
         const faces = [];
         let sig = String(selected);
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-            const f = faceOf(layout.keys[r + ',' + c]);
+            const f = faceOf(keys()[r + ',' + c]);
             faces.push(f);
             sig += '|' + JSON.stringify([f, f && f.blink ? blinkOn : 0]);
         }
@@ -539,7 +575,7 @@
         gridSig = sig;
         const cells = [];
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-            const pos = r + ',' + c, id = layout.keys[pos];
+            const pos = r + ',' + c, id = keys()[pos];
             const f = faces[r * COLS + c];
             const sel = selected === pos ? ' selected' : '';
             if (c < SCREEN_COLS) {
@@ -559,7 +595,7 @@
         if (!p) return;
         if (!selected) { p.innerHTML = '<div class="text-muted small">Clique une touche pour lui choisir une action.</div>'; return; }
         const [r, c] = selected.split(',').map(Number);
-        const cur = layout.keys[selected] || '';
+        const cur = keys()[selected] || '';
         const groups = {};
         catalog().forEach(o => (groups[o.group] = groups[o.group] || []).push(o));
         if (cur && !catalog().some(o => o.id === cur)) (groups['Autre'] = []).push({ id: cur, label: cur });
@@ -571,10 +607,34 @@
               <select class="form-select form-select-sm" id="dockAction"><option value="">— Aucune —</option>${opts}</select>
             </div>`;
         $('dockAction').addEventListener('change', e => {
-            if (e.target.value) layout.keys[selected] = e.target.value; else delete layout.keys[selected];
+            if (e.target.value) keys()[selected] = e.target.value; else delete keys()[selected];
             dirty(true);
             sync();
         });
+    }
+
+    function renderPages() {
+        const p = $('dockPages');
+        if (!p) return;
+        p.innerHTML = layout.pages.map((pg, i) =>
+            `<button type="button" class="btn btn-sm ${i === page ? 'btn-primary' : 'btn-outline-secondary'}" data-page="${i}">${esc(pg.name)}</button>`).join('')
+            + `<button type="button" class="btn btn-sm btn-outline-primary" id="dockPageAdd" title="Nouvelle page">+ Page</button>`
+            + `<input type="text" class="form-control form-control-sm ms-auto" id="dockPageName" maxlength="20" style="width:160px;"
+                 value="${esc(layout.pages[page].name)}" title="Nom de la page (affiché sur les touches de navigation)">`
+            + (layout.pages.length > 1 ? `<button type="button" class="btn btn-sm btn-outline-danger" id="dockPageDel">Supprimer la page</button>` : '');
+        const hasNav = layout.pages.some(pg => Object.values(pg.keys).some(a => /^page:/.test(a)));
+        const n = $('dockPagesNote');
+        if (n) n.textContent = layout.pages.length > 1 && !hasNav
+            ? '⚠️ Aucune touche ne change de page : ajoute « Page suivante » (groupe Pages) sur chaque page.' : '';
+    }
+    function addPage() {
+        const cur = keys(), side = {};
+        for (let r = 0; r < ROWS; r++) if (cur[r + ',5']) side[r + ',5'] = cur[r + ',5'];   // boutons latéraux recopiés
+        layout.pages.push({ name: 'Page ' + (layout.pages.length + 1), keys: side });
+        // sans touche de navigation nulle part : « Page suivante » sur le bouton latéral du bas de chaque page
+        if (!layout.pages.some(pg => Object.values(pg.keys).some(a => /^page:/.test(a)))) layout.pages.forEach(pg => { pg.keys['2,5'] = 'page:next'; });
+        goPage(layout.pages.length - 1);
+        dirty(true);
     }
 
     function flashCell(r, c) {
@@ -605,6 +665,28 @@
             tab.addEventListener('hidden.bs.tab', () => { modalOpen = false; });
             if (tab.classList.contains('active')) show();
         } else show();
+        renderPages();
+        $('dockPages').addEventListener('click', e => {
+            const b = e.target.closest('[data-page]');
+            if (b) { selected = null; goPage(+b.dataset.page); return; }
+            if (e.target.id === 'dockPageAdd') addPage();
+            if (e.target.id === 'dockPageDel' && layout.pages.length > 1 && confirm('Supprimer la page « ' + layout.pages[page].name + ' » ?')) {
+                layout.pages.splice(page, 1);
+                // les touches « Aller à la page N » suivantes se décalent
+                layout.pages.forEach(pg => Object.entries(pg.keys).forEach(([pos, a]) => {
+                    const m = /^page:(\d+)$/.exec(a);
+                    if (m && +m[1] === page) delete pg.keys[pos]; else if (m && +m[1] > page) pg.keys[pos] = 'page:' + (+m[1] - 1);
+                }));
+                goPage(Math.min(page, layout.pages.length - 1));
+                dirty(true);
+            }
+        });
+        $('dockPages').addEventListener('input', e => {
+            if (e.target.id !== 'dockPageName') return;
+            layout.pages[page].name = e.target.value.trim().slice(0, 20) || 'Page ' + (page + 1);
+            Array.from($('dockPages').querySelectorAll('[data-page]'))[page].textContent = layout.pages[page].name;
+            gridSig = ''; renderGrid(); dirty(true);
+        });
         $('dockGrid').addEventListener('click', e => {
             const b = e.target.closest('[data-pos]');
             if (!b) return;
@@ -621,8 +703,8 @@
         });
         $('dockRotation').addEventListener('change', e => { layout.rotation = +e.target.value; sentSig = {}; dirty(true); sync(); });
         $('dockReset').addEventListener('click', () => {
-            if (!confirm('Revenir à la disposition par défaut ?')) return;
-            layout.keys = JSON.parse(JSON.stringify(DEFAULT_LAYOUT.keys));
+            if (!confirm('Revenir à la disposition par défaut ? (toutes les pages sont remplacées)')) return;
+            layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT)); page = 0; renderPages();
             gridSig = ''; renderGrid(); renderPicker(); dirty(true); sync();
         });
         $('dockSave').addEventListener('click', async () => {

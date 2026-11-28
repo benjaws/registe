@@ -40,6 +40,9 @@
             <button class="nav-link" id="sequence-tab" data-bs-toggle="tab" data-bs-target="#sequence" type="button" role="tab">Séquences</button>
           </li>
           <li class="nav-item" role="presentation">
+            <button class="nav-link" id="sound-tab" data-bs-toggle="tab" data-bs-target="#soundPanel" type="button" role="tab">🔊 Fonds sonores</button>
+          </li>
+          <li class="nav-item" role="presentation">
             <button class="nav-link" id="dock-tab" data-bs-toggle="tab" data-bs-target="#dockPanel" type="button" role="tab">🎛️ Dock</button>
           </li>
         </ul>
@@ -279,9 +282,22 @@
               <small class="text-muted d-block mt-2">Un fondu « en parallèle » démarre et passe tout de suite à l'étape suivante (pour fondre plusieurs projecteurs ensemble). Les lumières ne bougent que si le DMX est connecté dans la régie.</small>
             </form>
           </div>
+          <div class="tab-pane fade" id="soundPanel" role="tabpanel">
+            <p class="text-muted small mb-2">Quand tu lances une <strong>🎭 Ambiance</strong>, Régiste joue en boucle un <strong>fond sonore</strong>
+              fait de plusieurs couches (ex. banquet = feu + foule + accord tenu). Dépose ici un vrai enregistrement pour chaque couche :
+              il remplace la synthèse. Prends des boucles d'ambiance d'une minute ou plus, sans musique, qui se répètent sans coupure
+              (bibliothèques libres de droits : <a href="https://freesound.org/search/?f=license:%22Creative+Commons+0%22" target="_blank" rel="noopener">Freesound (CC0)</a>,
+              <a href="https://bigsoundbank.com" target="_blank" rel="noopener">BigSoundBank</a>). 20 Mo max par fichier.</p>
+            <div id="sndMsg" class="small text-muted mb-2"></div>
+            <div class="table-responsive">
+              <table class="table align-middle"><tbody id="sndList"></tbody></table>
+            </div>
+          </div>
           <div class="tab-pane fade" id="dockPanel" role="tabpanel">
             <p class="text-muted small mb-3">Dock <strong>Mirabox 293S</strong> (15 touches écran + 3 boutons) branché en USB sur le PC de régie,
-              piloté par Chrome/Edge. Clique une touche de l'aperçu pour lui choisir une action, puis <strong>Enregistrer</strong> :
+              piloté par Chrome/Edge. Clique une touche de l'aperçu pour lui choisir une action, puis <strong>Enregistrer</strong>.
+              Plusieurs <strong>pages</strong> possibles (jusqu'à 10) : une touche « Page suivante » ou « Aller à … » (groupe Pages) passe de l'une à l'autre.
+              Après enregistrement,
               la régie reprend la disposition dès que tu reviens sur son onglet. Le dock se connecte tout seul dans la régie ;
               ici, « Connecter » sert la première fois (autorisation de Chrome) ou pour repérer une touche en appuyant dessus.</p>
             <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
@@ -295,6 +311,8 @@
                   <option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option>
                 </select></label>
             </div>
+            <div id="dockPages" class="d-flex flex-wrap gap-2 align-items-center mb-2"></div>
+            <div id="dockPagesNote" class="small text-warning-emphasis mb-2"></div>
             <div id="dockGrid" class="dock-grid"></div>
             <div id="dockLast" class="small text-muted mt-2">Appuie sur une touche du dock (connecté ici) : elle s'allume dans l'aperçu.</div>
             <div id="dockPicker" class="mt-3"></div>
@@ -315,7 +333,8 @@
 <script src="admin.js?v=3"></script>
 <script src="../sequences.js?v=1"></script>
 <script src="sequences-admin.js?v=1"></script>
-<script src="../dock.js?v=3"></script>
+<script src="sounds-admin.js?v=1"></script>
+<script src="../dock.js?v=5"></script>
 <script>
   // Lien direct admin/#dock
   (function () {

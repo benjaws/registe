@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/auth.php';
+require __DIR__ . '/settings_db.php';
 require_login_api();
 // Ambiance : deux mots entendus → preset lumière + nappe sonore.
 //   GET  ?q=…                      suggestions (presets + ambiances apprises)
@@ -119,8 +120,8 @@ function amb_clean($d, $text) {
 }
 
 function amb_ask_gemini($text) {
-    $key = env_value('GEMINI_API_KEY');
-    if ($key === '') throw new Exception('GEMINI_API_KEY non configurée');
+    $key = gemini_key();
+    if ($key === '') throw new Exception('aucune clé (Mon compte → Clé Gemini)');
     $model = env_value('GEMINI_MODEL', 'gemini-3.8-flash');
     $layersProps = [];
     foreach (AMB_LAYERS as $l) $layersProps[$l] = ['type' => 'number'];
@@ -184,6 +185,12 @@ function amb_ask_gemini($text) {
     return amb_clean($d, $text);
 }
 
+// Clé du compte (Mon compte), sinon celle du serveur (.env)
+function gemini_key() {
+    static $k = null;
+    return $k ??= (account_setting('gemini_api_key') ?: env_value('GEMINI_API_KEY'));
+}
+
 $slim = fn($p) => ['id' => $p['id'], 'name' => $p['name'], 'emoji' => $p['emoji'] ?? '', 'score' => $p['score'] ?? null];
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -192,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['q'])) {
         echo json_encode(array_map($slim, array_slice(amb_ranked((string)$_GET['q'], $all), 0, 5)), JSON_UNESCAPED_UNICODE);
     } else {
-        echo json_encode(['presets' => $all, 'llm' => env_value('GEMINI_API_KEY') !== '', 'model' => env_value('GEMINI_MODEL', 'gemini-3.8-flash')],
+        echo json_encode(['presets' => $all, 'llm' => gemini_key() !== '', 'model' => env_value('GEMINI_MODEL', 'gemini-3.8-flash')],
                          JSON_UNESCAPED_UNICODE);
     }
     exit;
