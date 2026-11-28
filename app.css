@@ -244,11 +244,12 @@ audio { border-radius: 10px; }
 .dock-key.pressed, .dock-side.pressed { transform: scale(.92); border-color: #fff; }
 
 /* --- Ambiance --- */
-.amb-sugg { display:flex; gap:6px; flex-wrap:wrap; min-height:8px; margin-top:8px; }
+.amb-sugg { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.amb-sugg:empty, .amb-msg:empty { display:none; }
 .amb-sugg .btn.active { background:#38424d; color:#fff; }
 .amb-msg { font-size:.85rem; color:#6c757d; min-height:1.2em; margin-top:4px; }
 .amb-msg--warn { color:#a86b00; } .amb-msg--err { color:#c0392b; }
-.amb-now__name { font-weight:700; font-size:1.15rem; display:inline-block; margin-right:8px; }
+.amb-now__name { font-weight:700; font-size:1rem; display:inline-block; margin-right:8px; }
 .amb-now__info { font-size:.85rem; color:#6c757d; }
 .amb-sw { display:inline-flex; gap:3px; vertical-align:middle; }
 .amb-sw i { width:14px; height:14px; border-radius:50%; border:1px solid rgba(0,0,0,.2); display:inline-block; }

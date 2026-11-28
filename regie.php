@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="styles.css" rel="stylesheet">
-    <link href="app.css?v=9" rel="stylesheet">
+    <link href="app.css?v=10" rel="stylesheet">
 </head>
 <body>
 <div class="container-fluid py-4">
@@ -116,33 +116,6 @@
 
       <!-- Colonne droite : Lumières DMX -->
       <div class="col-12 col-lg-8 d-flex flex-column gap-4">
-        <!-- Ambiance : deux mots entendus → lumière + fond sonore -->
-        <div class="card shadow-sm" id="ambCard">
-          <div class="card-header d-flex justify-content-between align-items-center">
-            <span>🎭 Ambiance <span class="text-muted small">— tape le lieu entendu, Entrée</span></span>
-            <span id="ambLlm" class="badge bg-secondary">…</span>
-          </div>
-          <div class="card-body">
-            <form id="ambForm" class="d-flex gap-2" autocomplete="off">
-              <input type="text" id="ambInput" class="form-control form-control-lg" maxlength="80"
-                     placeholder="hôpital abandonné, banquet médiéval…" title="Raccourci : A">
-              <button type="submit" class="btn btn-primary btn-lg flex-shrink-0">Go</button>
-            </form>
-            <div id="ambSugg" class="amb-sugg"></div>
-            <div id="ambMsg" class="amb-msg"></div>
-            <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
-              <div id="ambNow" class="amb-now flex-grow-1"><span class="text-muted">Aucune ambiance</span></div>
-              <label class="small d-flex align-items-center gap-2 mb-0">Fond sonore
-                <input type="range" id="ambVol" min="0" max="100" value="60" class="form-range" style="width:110px;"></label>
-              <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary" disabled>🔇 Couper le fond sonore</button>
-            </div>
-            <details class="mt-2">
-              <summary class="small text-muted">Toutes les ambiances (<span id="ambCount">0</span>)</summary>
-              <div id="ambGrid" class="amb-grid"></div>
-            </details>
-          </div>
-        </div>
-
         <div class="card shadow-sm flex-grow-1" id="dmxCard">
           <div class="card-header d-flex justify-content-between align-items-center">
             <span>💡 Lumières (DMX)</span>
@@ -157,6 +130,31 @@
               <button id="dmxWarm" title="Raccourci : B" class="btn btn-outline-secondary flex-fill py-3" style="min-height:52px;font-weight:600;" disabled>Base (blanc chaud)</button>
               <button id="dmxBlackout" title="Raccourci : N" class="btn btn-outline-secondary flex-fill py-3" style="min-height:52px;font-weight:600;" disabled>Noir complet</button>
             </div>
+          </div>
+        </div>
+
+        <!-- Ambiance : deux mots entendus → lumière + fond sonore -->
+        <div class="card shadow-sm" id="ambCard">
+          <div class="card-body py-2 px-3">
+            <form id="ambForm" class="d-flex gap-2 align-items-center" autocomplete="off">
+              <span class="fw-semibold text-nowrap" title="Tape le lieu entendu puis Entrée">🎭 Ambiance</span>
+              <input type="text" id="ambInput" class="form-control form-control-sm" maxlength="80"
+                     placeholder="hôpital abandonné, banquet médiéval…" title="Raccourci : A">
+              <button type="submit" class="btn btn-primary btn-sm flex-shrink-0">Go</button>
+              <span id="ambLlm" class="badge bg-secondary">…</span>
+            </form>
+            <div id="ambSugg" class="amb-sugg"></div>
+            <div id="ambMsg" class="amb-msg"></div>
+            <div class="d-flex align-items-center gap-3 mt-1 flex-wrap">
+              <div id="ambNow" class="amb-now flex-grow-1"><span class="text-muted">Aucune ambiance</span></div>
+              <label class="small d-flex align-items-center gap-2 mb-0">Fond sonore
+                <input type="range" id="ambVol" min="0" max="100" value="60" class="form-range" style="width:110px;"></label>
+              <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary" disabled>🔇 Couper le fond sonore</button>
+            </div>
+            <details class="mt-1">
+              <summary class="small text-muted">Toutes les ambiances (<span id="ambCount">0</span>)</summary>
+              <div id="ambGrid" class="amb-grid"></div>
+            </details>
           </div>
         </div>
 
