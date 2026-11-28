@@ -165,7 +165,7 @@ oiseaux, cloches, gouttes, tic-tac, accord tenu…). `↓` / `Tab` choisissent u
   la fois suivante, c'est instantané. Clic droit sur une ambiance apprise (bordure pointillée) pour l'oublier.
   Sans clé Gemini (ou s'il ne répond pas), Régiste prend le preset le plus proche.
 - L'intensité de l'ambiance porte sur les couleurs : le curseur **Intensité** reste ton grand master.
-- Le fond sonore s'arrête au **Stopper**, à « Couper le son » (tablette) ou via **🔇 Couper le fond sonore**.
+- Le fond sonore s’arrête au **Stopper**, à « Couper le son » (tablette) ou via **🔇 Couper** ; son volume se règle dans la carte **Musique**.
 - Dans le dock : chaque ambiance peut aller sur une touche (groupe *Ambiances*), plus « Taper un lieu » et « Couper fond ».
 - **⚙️ Paramètres → 🔊 Fonds sonores** : dépose un vrai enregistrement par couche (rangé dans `nappes/<compte>/`).
   Sans fichier, vent, pluie, vagues, feu, accord tenu… sont synthétisés ; foule, oiseaux et cloches restent muets.

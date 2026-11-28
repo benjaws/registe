@@ -259,3 +259,5 @@ audio { border-radius: 10px; }
 .amb-chip:hover { border-color:#adb5bd; }
 .amb-chip .amb-sw { margin-left:auto; } .amb-chip .amb-sw i { width:10px; height:10px; }
 .amb-chip--learned { border-style:dashed; }
+
+.amb-sound-row { display:flex; align-items:center; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid #e9ecef; }

@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="styles.css" rel="stylesheet">
-    <link href="app.css?v=10" rel="stylesheet">
+    <link href="app.css?v=11" rel="stylesheet">
 </head>
 <body>
 <div class="container-fluid py-4">
@@ -109,6 +109,12 @@
                   </div>
                 </div>
               </div>
+              <!-- Fond sonore de l'Ambiance (couches en boucle) -->
+              <div class="amb-sound-row" title="Fond sonore lancé par 🎭 Ambiance">
+                <span class="small fw-semibold text-nowrap">🎭 Fond sonore</span>
+                <input type="range" id="ambVol" min="0" max="100" value="60" class="form-range flex-grow-1" aria-label="Volume du fond sonore">
+                <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary text-nowrap" disabled>🔇 Couper</button>
+              </div>
             </div>
           </div>
         </div>
@@ -147,9 +153,6 @@
             <div id="ambMsg" class="amb-msg"></div>
             <div class="d-flex align-items-center gap-3 mt-1 flex-wrap">
               <div id="ambNow" class="amb-now flex-grow-1"><span class="text-muted">Aucune ambiance</span></div>
-              <label class="small d-flex align-items-center gap-2 mb-0">Fond sonore
-                <input type="range" id="ambVol" min="0" max="100" value="60" class="form-range" style="width:110px;"></label>
-              <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary" disabled>🔇 Couper le fond sonore</button>
             </div>
             <details class="mt-1">
               <summary class="small text-muted">Toutes les ambiances (<span id="ambCount">0</span>)</summary>
