@@ -333,7 +333,7 @@
             width:56px; min-height:240px; flex:1 1 auto; background:transparent; cursor:pointer; }
         #dmxMaster::-webkit-slider-runnable-track { width:22px; border-radius:12px;
             background:linear-gradient(to top,#38424d 0%,#eec41e 100%); border:1px solid rgba(0,0,0,.2); }
-        #dmxMaster::-webkit-slider-thumb { -webkit-appearance:none; width:50px; height:28px; margin-left:-15px;
+        #dmxMaster::-webkit-slider-thumb { -webkit-appearance:none; width:50px; height:28px; margin-right:-15px; /* vertical-rl : la poignée s’aligne sur le bord droit de la piste */
             border-radius:9px; background:#fff; border:2px solid #eec41e; box-shadow:0 2px 6px rgba(0,0,0,.35); }
         #dmxMaster::-moz-range-track { width:22px; border-radius:12px;
             background:linear-gradient(to top,#38424d,#eec41e); border:1px solid rgba(0,0,0,.2); }

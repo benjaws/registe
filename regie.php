@@ -254,7 +254,7 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="dmx.js?v=6"></script>
+<script src="dmx.js?v=7"></script>
 <script src="main.js?v=4"></script>
 <script src="spotify.js?v=4"></script>
 <script src="sequences.js?v=2"></script>
