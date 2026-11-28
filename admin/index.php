@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Régiste — Admin</title>
+    <title>Régiste — Paramètres</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="../styles.css" rel="stylesheet">
-    <link href="../app.css?v=7" rel="stylesheet">
+    <link href="../app.css?v=10" rel="stylesheet">
 </head>
 <body>
 <div class="container-fluid py-4">
@@ -20,7 +20,7 @@
     <div class="col-12 col-md-10 col-lg-8">
       <header class="app-header">
         <div class="brand"><img src="../logo.svg" class="brand-logo" alt=""> Régiste</div>
-        <div class="brand-sub">Administration</div>
+        <div class="brand-sub">Paramètres</div>
         <div class="header-actions">
           <a href="../regie.php" class="btn btn-outline-primary btn-sm">← Retour à la régie</a>
         </div>
@@ -38,6 +38,9 @@
           </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link" id="sequence-tab" data-bs-toggle="tab" data-bs-target="#sequence" type="button" role="tab">Séquences</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="dock-tab" data-bs-toggle="tab" data-bs-target="#dockPanel" type="button" role="tab">🎛️ Dock</button>
           </li>
         </ul>
         <div class="tab-content mt-3">
@@ -276,6 +279,33 @@
               <small class="text-muted d-block mt-2">Un fondu « en parallèle » démarre et passe tout de suite à l'étape suivante (pour fondre plusieurs projecteurs ensemble). Les lumières ne bougent que si le DMX est connecté dans la régie.</small>
             </form>
           </div>
+          <div class="tab-pane fade" id="dockPanel" role="tabpanel">
+            <p class="text-muted small mb-3">Dock <strong>Mirabox 293S</strong> (15 touches écran + 3 boutons) branché en USB sur le PC de régie,
+              piloté par Chrome/Edge. Clique une touche de l'aperçu pour lui choisir une action, puis <strong>Enregistrer</strong> :
+              la régie reprend la disposition dès que tu reviens sur son onglet. Le dock se connecte tout seul dans la régie ;
+              ici, « Connecter » sert la première fois (autorisation de Chrome) ou pour repérer une touche en appuyant dessus.</p>
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+              <button type="button" id="dockConnect" class="btn btn-sm btn-primary">🔌 Connecter le dock</button>
+              <button type="button" id="dockDisconnect" class="btn btn-sm btn-outline-secondary" style="display:none;">Déconnecter</button>
+              <span id="dockStatus" class="badge bg-secondary">Non connecté</span>
+              <label class="small ms-auto d-flex align-items-center gap-2">Luminosité
+                <input type="range" id="dockBrightness" min="0" max="100" class="form-range" style="width:120px;"></label>
+              <label class="small d-flex align-items-center gap-2">Rotation des images
+                <select id="dockRotation" class="form-select form-select-sm" style="width:auto;min-width:84px;">
+                  <option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option>
+                </select></label>
+            </div>
+            <div id="dockGrid" class="dock-grid"></div>
+            <div id="dockLast" class="small text-muted mt-2">Appuie sur une touche du dock (connecté ici) : elle s'allume dans l'aperçu.</div>
+            <div id="dockPicker" class="mt-3"></div>
+            <div class="d-flex mt-3">
+              <button type="button" id="dockReset" class="btn btn-sm btn-outline-danger me-auto">Disposition par défaut</button>
+              <button type="button" id="dockSave" class="btn btn-sm btn-primary" disabled>Enregistré</button>
+            </div>
+            <p class="small text-muted mt-3 mb-0">Sous Linux, autorise l'accès au dock :
+              <code>echo 'KERNEL=="hidraw*", ATTRS{idVendor}=="5548", MODE="0666"' | sudo tee /etc/udev/rules.d/99-mirabox.rules</code>
+              puis débranche/rebranche. Ferme le logiciel Mirabox officiel (il garde le dock pour lui).</p>
+          </div>
         </div>
       </div>
     </div>
@@ -285,5 +315,14 @@
 <script src="admin.js?v=3"></script>
 <script src="../sequences.js?v=1"></script>
 <script src="sequences-admin.js?v=1"></script>
+<script src="../dock.js?v=3"></script>
+<script>
+  // Lien direct admin/#dock
+  (function () {
+    const open = () => { if (location.hash === '#dock' && window.bootstrap) bootstrap.Tab.getOrCreateInstance(document.getElementById('dock-tab')).show(); };
+    window.addEventListener('hashchange', open);
+    document.addEventListener('DOMContentLoaded', open);
+  })();
+</script>
 </body>
 </html>

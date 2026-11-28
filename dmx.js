@@ -1,5 +1,5 @@
 // Pilotage DMX des projecteurs via l'Enttec DMX USB PRO (Web Serial).
-// Les projecteurs (nom, adresse DMX, type) sont configurés dans l'admin
+// Les projecteurs (nom, adresse DMX, type) sont configurés dans les Paramètres
 // et chargés depuis data/fixtures.json.php. Chaque type décrit l'ordre des canaux.
 
 (function () {
@@ -399,7 +399,7 @@
             const p = document.createElement('div');
             p.className = 'text-muted';
             p.style.fontSize = '.9rem';
-            p.textContent = 'Aucun projecteur configuré (admin → Projecteurs).';
+            p.textContent = 'Aucun projecteur configuré (Paramètres → Projecteurs).';
             gPars.appendChild(p);
         } else {
             fixtures.forEach((fx, i) => {

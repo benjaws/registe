@@ -196,7 +196,7 @@
         function render() {
             const fixtures = window.DMX ? window.DMX.getFixtures() : [];
             if (!sequences.length) {
-                listEl.innerHTML = '<div class="seq-empty">Aucune séquence. Crée tes enchaînements dans <a href="admin/#sequences">Admin → Séquences</a>.</div>';
+                listEl.innerHTML = '<div class="seq-empty">Aucune séquence. Crée tes enchaînements dans <a href="admin/#sequences">Paramètres → Séquences</a>.</div>';
             } else {
                 listEl.innerHTML = sequences.map((s, i) => {
                     const running = current && current.seq.id === s.id;

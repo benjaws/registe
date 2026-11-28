@@ -127,7 +127,7 @@ dans la carte « Musique » (onglet **Spotify**).
 
 ### 1. Première configuration (côté admin)
 
-Connecte-toi, puis va dans **⚙️ Admin** pour :
+Connecte-toi, puis va dans **⚙️ Paramètres** pour :
 
 - déclarer tes **projecteurs** (nom, adresse DMX, type) ;
 - créer tes **catégories** d'impro (type, description, durées, génération de thème on/off) ;
@@ -142,7 +142,7 @@ Connecte-toi, puis va dans **⚙️ Admin** pour :
 - Carte **Musique** : onglet **Local** (tes mp3) ou **Spotify** (playlists, titres likés,
   recherche et mini-lecteur). Un mp3 local qui démarre met Spotify en pause.
 - Carte **🎬 Séquences** (sous les lumières) : tes enchaînements programmés dans
-  *Admin → Séquences*. Étapes possibles : couleur et intensité (avec fondu, éventuellement en
+  *Paramètres → Séquences*. Étapes possibles : couleur et intensité (avec fondu, éventuellement en
   parallèle), noir / rallumer, mp3 local, couper le son, Spotify (lecture, pause, suivant ou
   lien d'un titre/playlist), Jouer / Stopper, attente, « attendre GO ». Une séquence peut tourner
   en boucle, ou se déclencher automatiquement au « Jouer » ou au « Stopper » (elle remplace
@@ -182,16 +182,16 @@ GEMINI_TIMEOUT=10
 ### Dock Mirabox (boutons physiques)
 
 Un **Mirabox 293S** (15 touches écran + 3 boutons) se branche en USB sur le PC de régie et
-pilote Régiste via **WebHID** (Chrome/Edge). Bouton **🎛️ Dock** dans la régie :
+pilote Régiste via **WebHID** (Chrome/Edge). Tout se règle dans **⚙️ Paramètres → 🎛️ Dock** :
 
-- **🔌 Connecter le dock** (une seule fois : Chrome s'en souvient et reconnecte tout seul) ;
+- **🔌 Connecter le dock** la première fois (Chrome s'en souvient : ensuite la régie le reconnecte toute seule) ;
 - clique une touche de l'aperçu puis choisis son action : Valider / Jouer / Stopper, musique
   (lecture, suivant, volume, fondu, Local↔Spotify, un mp3 précis), lumières (base, noir,
   intensité ±, une couleur pour tous ou pour un projecteur), séquences (par nom ou par position),
-  GO et arrêt de séquence ;
-- **Enregistrer** : la disposition est gardée par compte.
+  ambiances, GO et arrêt de séquence ;
+- **Enregistrer** : la disposition est gardée par compte, et la régie la reprend dès que tu reviens sur son onglet.
 
-Les touches affichent l'état en direct : chrono sur « Jouer », séquence en cours encadrée,
+Dans la régie, les touches affichent l'état en direct : chrono sur « Jouer », séquence en cours encadrée,
 « GO » qui clignote quand une séquence l'attend, touches lumière grisées sans DMX.
 Si les images apparaissent de travers, change **Rotation des images**.
 Sous Linux, autorise l'accès au dock :

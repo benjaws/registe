@@ -1,7 +1,9 @@
 // Dock Mirabox 293S (15 touches écran + 3 boutons) piloté depuis le navigateur (WebHID, Chrome/Edge).
 // Chaque touche déclenche une action de la régie (impro, musique, lumières, séquences) et affiche
 // son état en direct (chrono, noir actif, séquence en cours, GO en attente…).
-// La disposition touche → action se règle dans la fenêtre « 🎛️ Dock » et est enregistrée par compte.
+// La disposition touche → action se règle dans Paramètres → 🎛️ Dock et est enregistrée par compte.
+// Dans la régie : connexion automatique + exécution des actions. Dans les Paramètres : configuration
+// (aperçu, choix des actions, luminosité, rotation) ; un appui sur le dock y signale la touche sans agir.
 //
 // Protocole (rétro-ingénierie, cf. projets mirajazz / opendeck-akp153) :
 //   sortie : rapports de 512 o (1024 sur les 293SV3) commençant par "CRT\0\0" + commande ;
@@ -10,6 +12,8 @@
 
 (function () {
     const $ = id => document.getElementById(id);
+    const SETTINGS = location.pathname.includes('/admin/');   // page Paramètres
+    const BASE = SETTINGS ? '../' : '';
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // ---------------------------------------------------------------------
@@ -181,6 +185,20 @@
     const D = () => window.DMX;
     const S = () => window.Sequences;
     const A = () => window.Ambiance;
+    // Listes pour le catalogue et les visages : objets de la régie, sinon chargées (page Paramètres)
+    const ext = { fixtures: [], seqs: [], amb: [] };
+    const fixturesList = () => D() ? D().getFixtures() : ext.fixtures;
+    const seqList = () => (S() && S().list().length) ? S().list() : ext.seqs;
+    const ambList = () => A() ? A().list() : ext.amb;
+    async function loadLists() {
+        const get = u => fetch(BASE + u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const [m, f, s, a] = await Promise.all([get('data/musics.json.php'), SETTINGS ? get('data/fixtures.json.php') : null,
+            SETTINGS ? get('data/sequences.json.php') : null, SETTINGS ? get('ambiance.php') : null]);
+        musics = (m || []).filter(x => x.active !== false);
+        if (f) ext.fixtures = f.map((x, i) => ({ id: x.id || ('idx' + i), name: x.name }));
+        if (s) ext.seqs = s;
+        if (a) ext.amb = a.presets || [];
+    }
     const visible = id => { const b = $(id); return !!(b && !b.disabled && b.offsetParent !== null); };
     const lightsOk = () => !!(D() && D().isConnected());
 
@@ -284,13 +302,13 @@
         let m;
         if ((m = /^seqi:(\d+)$/.exec(id))) {
             const i = +m[1];
-            const seq = () => (S() ? S().list() : [])[i];
+            const seq = () => seqList()[i];
             return { icon: '🎬', label: 'Séquence ' + (i + 1), bg: '#4b3a8c',
                 run: () => { const s = seq(); if (s) { S().runIndex(i); toast('🎬 ' + s.name); } },
                 face: f => { const s = seq(); return s ? { ...f, label: s.name, active: seqRunning(s) } : { ...f, dim: true }; } };
         }
         if ((m = /^amb:(.+)$/.exec(id))) {
-            const amb = () => (A() ? A().list() : []).find(p => p.id === m[1]);
+            const amb = () => ambList().find(p => p.id === m[1]);
             return { icon: '🎭', label: 'Ambiance', bg: '#5b3a8c',
                 run: () => { if (amb()) A().apply({ id: m[1] }); },
                 face: f => { const p = amb(), cur = A() && A().current();
@@ -298,7 +316,7 @@
                                  active: !!(cur && cur.id === p.id) } : { ...f, label: '(oubliée)', dim: true }; } };
         }
         if ((m = /^seq:(.+)$/.exec(id))) {
-            const seq = () => (S() ? S().list() : []).find(s => s.id === m[1]);
+            const seq = () => seqList().find(s => s.id === m[1]);
             return { icon: '🎬', label: 'Séquence', bg: '#4b3a8c',
                 run: () => { const s = seq(); if (s) { S().run(s); toast('🎬 ' + s.name); } },
                 face: f => { const s = seq(); return s ? { ...f, label: s.name, active: seqRunning(s) } : { ...f, label: '(supprimée)', dim: true }; } };
@@ -307,7 +325,7 @@
             const target = m[1], c = COLOR[m[2]];
             const fxName = () => {
                 if (target === 'all') return 'Tous';
-                const fx = (D() ? D().getFixtures() : []).find(f => f.id === target);
+                const fx = fixturesList().find(f => f.id === target);
                 return fx ? fx.name : '?';
             };
             return { icon: '', label: c.label, bg: c.css, fg: c.fg,
@@ -345,13 +363,13 @@
     function catalog() {
         const out = [];
         Object.entries(STATIC).forEach(([id, a]) => out.push({ id, group: a.group, label: a.icon + ' ' + a.label }));
-        const seqs = S() ? S().list() : [];
+        const seqs = seqList();
         seqs.forEach(s => out.push({ id: 'seq:' + s.id, group: 'Séquences', label: '🎬 ' + s.name }));
         for (let i = 0; i < 9; i++) out.push({ id: 'seqi:' + i, group: 'Séquences (par position)', label: '🎬 Séquence n°' + (i + 1) });
-        const fixtures = [{ id: 'all', name: 'Tous' }].concat(D() ? D().getFixtures() : []);
+        const fixtures = [{ id: 'all', name: 'Tous' }].concat(fixturesList());
         fixtures.forEach(fx => Object.entries(COLOR).forEach(([k, c]) =>
             out.push({ id: 'light:color:' + fx.id + ':' + k, group: 'Couleurs — ' + fx.name, label: c.label })));
-        (A() ? A().list() : []).forEach(p => out.push({ id: 'amb:' + p.id, group: 'Ambiances', label: (p.emoji || '🎭') + ' ' + p.name }));
+        ambList().forEach(p => out.push({ id: 'amb:' + p.id, group: 'Ambiances', label: (p.emoji || '🎭') + ' ' + p.name }));
         musics.forEach(m => out.push({ id: 'mp3:' + m.filename, group: 'Jouer un mp3', label: '🎵 ' + (m.title || m.filename) }));
         return out;
     }
@@ -372,13 +390,13 @@
 
     async function loadLayout() {
         try {
-            const r = await fetch('dock_layout.php', { cache: 'no-store' });
+            const r = await fetch(BASE + 'dock_layout.php', { cache: 'no-store' });
             const l = r.ok ? await r.json() : null;
             if (l && l.keys) layout = { ...DEFAULT_LAYOUT, ...l, keys: Array.isArray(l.keys) ? {} : l.keys };
         } catch (e) { /* disposition par défaut */ }
     }
     async function saveLayout() {
-        const r = await fetch('dock_layout.php', {
+        const r = await fetch(BASE + 'dock_layout.php', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(layout),
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -386,6 +404,7 @@
 
     function pressAt(r, c) {
         flashCell(r, c);
+        if (SETTINGS) return;              // Paramètres : on repère la touche, on ne déclenche rien
         const a = resolve(layout.keys[r + ',' + c]);
         if (!a) return;
         try { a.run(); } catch (e) { console.error('[Dock] action', e); }
@@ -502,7 +521,7 @@
     }
 
     // ---------------------------------------------------------------------
-    //  Fenêtre de configuration
+    //  Panneau de configuration (Paramètres → onglet Dock)
     // ---------------------------------------------------------------------
     let modalOpen = false, selected = null, gridSig = '';
 
@@ -550,14 +569,12 @@
         p.innerHTML = `<label class="form-label small mb-1">Touche ${where}</label>
             <div class="d-flex gap-2">
               <select class="form-select form-select-sm" id="dockAction"><option value="">— Aucune —</option>${opts}</select>
-              <button type="button" class="btn btn-sm btn-outline-secondary" id="dockTry" title="Déclencher l'action">▶ Tester</button>
             </div>`;
         $('dockAction').addEventListener('change', e => {
             if (e.target.value) layout.keys[selected] = e.target.value; else delete layout.keys[selected];
             dirty(true);
             sync();
         });
-        $('dockTry').addEventListener('click', () => pressAt(r, c));
     }
 
     function flashCell(r, c) {
@@ -573,19 +590,21 @@
         if (b) { b.disabled = !on; b.textContent = on ? 'Enregistrer' : 'Enregistré'; }
     }
 
-    function initModal() {
-        const m = $('dockModal');
+    function initPanel() {
+        const m = $('dockPanel');
         if (!m) return;
-        m.addEventListener('shown.bs.modal', () => {
+        const tab = $('dock-tab');
+        const show = () => {
             modalOpen = true; gridSig = '';
             $('dockBrightness').value = layout.brightness;
             $('dockRotation').value = String(layout.rotation);
             renderGrid(); renderPicker();
-            fetch('data/musics.json.php?' + Date.now()).then(r => r.ok ? r.json() : []).then(l => {
-                musics = (l || []).filter(x => x.active !== false); renderPicker();
-            }).catch(() => {});
-        });
-        m.addEventListener('hidden.bs.modal', () => { modalOpen = false; });
+        };
+        if (tab) {
+            tab.addEventListener('shown.bs.tab', show);
+            tab.addEventListener('hidden.bs.tab', () => { modalOpen = false; });
+            if (tab.classList.contains('active')) show();
+        } else show();
         $('dockGrid').addEventListener('click', e => {
             const b = e.target.closest('[data-pos]');
             if (!b) return;
@@ -610,9 +629,6 @@
             try { await saveLayout(); dirty(false); toast('🎛️ Dock enregistré'); }
             catch (e) { alert('Enregistrement impossible : ' + e.message); }
         });
-        const open = () => bootstrap.Modal.getOrCreateInstance(m).show();
-        const btn = $('dockBtn');
-        if (btn) btn.addEventListener('click', open);
         if (!('hid' in navigator)) {
             $('dockConnect').disabled = true;
             status('WebHID indisponible (Chrome/Edge)');
@@ -623,17 +639,25 @@
     window.RegisteDock = { connect, close, isConnected: () => !!dev, layout: () => layout, pressAt };
 
     document.addEventListener('DOMContentLoaded', async () => {
-        initModal();
-        await loadLayout();
+        await Promise.all([loadLayout(), loadLists()]);
+        initPanel();
         status();
         if ('hid' in navigator) {
             navigator.hid.addEventListener('disconnect', e => { if (e.device === dev) { dev = null; close(); } });
-            navigator.hid.addEventListener('connect', () => { if (!dev) autoReconnect(); });
-            autoReconnect();
+            // Paramètres : connexion seulement au clic (la régie, ouverte à côté, garde le dock)
+            if (!SETTINGS) {
+                navigator.hid.addEventListener('connect', () => { if (!dev) autoReconnect(); });
+                autoReconnect();
+            }
         }
-        fetch('data/musics.json.php?' + Date.now()).then(r => r.ok ? r.json() : []).then(l => {
-            musics = (l || []).filter(x => x.active !== false);
-        }).catch(() => {});
+        // Régie : on reprend la disposition modifiée dans les Paramètres en revenant sur l'onglet
+        if (!SETTINGS) document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible') return;
+            await loadLayout();
+            sentSig = {};
+            if (dev) setBrightness(layout.brightness);
+            sync();
+        });
         // l'aperçu de la fenêtre suit l'état même sans dock branché
         setInterval(() => { if (!dev && modalOpen) sync(); }, 300);
     });
