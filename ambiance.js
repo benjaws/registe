@@ -62,7 +62,7 @@
         s.connect(filt('bandpass', f, q)).connect(g).connect(out); s.start(t, Math.random() * 3); s.stop(t + dur + 0.02);
     }
     const LAYERS = {
-        // drone (accord tenu), crowd, birds, bells : pas de synthèse (trop lugubre ou faux) → uniquement un vrai enregistrement
+        // drone (accord tenu), hum (bourdonnement), crowd, birds, bells : pas de synthèse (lugubre ou faux) → uniquement un vrai enregistrement
         wind(out) { const bp = filt('bandpass', 500, 0.8), g = ctx.createGain();
             noise().connect(bp).connect(g).connect(out); lfo(bp.frequency, 0.07, 300, 600); lfo(g.gain, 0.11, 0.35, 0.55); },
         rain(out) { const g = ctx.createGain(); g.gain.value = 0.35;
@@ -71,9 +71,6 @@
         fire(out) { const g = ctx.createGain();
             noise().connect(filt('lowpass', 250)).connect(g).connect(out); lfo(g.gain, 0.6, 0.2, 0.6);
             every(0.04, 0.35, t => burst(out, t, { dur: 0.01 + Math.random() * 0.03, f: 1500 + Math.random() * 4000, q: 2, gain: 0.5 + Math.random() * 0.5 })); },
-        hum(out) { const lp = filt('lowpass', 400); lp.connect(out);
-            [[50, 'sawtooth', 0.08], [100, 'sine', 0.12], [150, 'sine', 0.03]].forEach(([f, ty, a]) => {
-                const o = ctx.createOscillator(), g = ctx.createGain(); o.type = ty; o.frequency.value = f; g.gain.value = a; o.connect(g).connect(lp); o.start(); }); },
         heartbeat(out) { let next = ctx.currentTime + 0.2;
             every(0.25, 0.25, () => { while (next < ctx.currentTime + 0.5) {
                 blip(out, next, { f0: 70, f1: 40, dur: 0.18, gain: 0.9 }); blip(out, next + 0.28, { f0: 60, f1: 35, dur: 0.16, gain: 0.6 }); next += 1.1; } }); },
