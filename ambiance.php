@@ -171,18 +171,42 @@ function amb_ask_gemini($text) {
         curl_close($ch);
         return [$code, json_decode($res, true)];
     };
-    // Schéma JSON strict + réflexion minimale (vitesse) ; si le modèle refuse ces options, JSON simple.
-    $base = ['responseMimeType' => 'application/json', 'temperature' => 0.6, 'maxOutputTokens' => 600];
-    [$code, $data] = $post($base + ['responseJsonSchema' => $schema, 'thinkingConfig' => ['thinkingLevel' => 'minimal']]);
-    if ($code === 400) [$code, $data] = $post($base);
+    // Schéma JSON strict + réflexion minimale (vitesse). Si le modèle refuse une option (HTTP 400),
+    // on retire d'abord le réglage de réflexion propre à Gemini 3, puis on essaie celui de Gemini 2.5, puis JSON simple.
+    // La réflexion compte dans maxOutputTokens : marge large, sinon le JSON arrive coupé.
+    $base = ['responseMimeType' => 'application/json', 'temperature' => 0.6, 'maxOutputTokens' => 4096];
+    $tries = [
+        $base + ['responseJsonSchema' => $schema, 'thinkingConfig' => ['thinkingLevel' => 'minimal']],
+        $base + ['responseJsonSchema' => $schema, 'thinkingConfig' => ['thinkingBudget' => 0]],
+        $base + ['responseJsonSchema' => $schema],
+        $base,
+    ];
+    foreach ($tries as $config) {
+        [$code, $data] = $post($config);
+        if ($code !== 400) break;
+    }
     if ($code !== 200) throw new Exception("HTTP $code" . (isset($data['error']['message']) ? ' : ' . mb_substr($data['error']['message'], 0, 120) : ''));
+    $cand = $data['candidates'][0] ?? [];
     $content = '';
-    foreach ($data['candidates'][0]['content']['parts'] ?? [] as $part) {
+    foreach ($cand['content']['parts'] ?? [] as $part) {
         if (empty($part['thought'])) $content .= $part['text'] ?? '';
     }
-    $d = json_decode($content, true);
-    if (!is_array($d)) throw new Exception('réponse illisible');
+    $d = amb_json($content);
+    if (!is_array($d)) {
+        $why = $cand['finishReason'] ?? ($data['promptFeedback']['blockReason'] ?? 'vide');
+        error_log('Ambiance Gemini illisible (' . $why . ') : ' . mb_substr($content, 0, 300));
+        throw new Exception('réponse illisible (' . ($why === 'MAX_TOKENS' ? 'coupée' : $why) . ')');
+    }
     return amb_clean($d, $text);
+}
+
+// JSON du modèle, même entouré de ```json … ``` ou de texte
+function amb_json($s) {
+    $s = trim((string)$s);
+    $d = json_decode($s, true);
+    if (is_array($d)) return $d;
+    $i = strpos($s, '{'); $j = strrpos($s, '}');
+    return ($i !== false && $j > $i) ? json_decode(substr($s, $i, $j - $i + 1), true) : null;
 }
 
 // Clé du compte (Mon compte), sinon celle du serveur (.env)
