@@ -164,6 +164,7 @@
             root.style.display = name === 'spotify' ? '' : 'none';
             lsSet('registe_music_tab', name);
             if (name === 'spotify') start();
+            document.dispatchEvent(new CustomEvent('registe:musictab', { detail: name }));
         }
         tabs.forEach(b => b.addEventListener('click', () => setTab(b.dataset.musicTab)));
 

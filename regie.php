@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="styles.css" rel="stylesheet">
-    <link href="app.css?v=11" rel="stylesheet">
+    <link href="app.css?v=12" rel="stylesheet">
 </head>
 <body>
 <div class="container-fluid py-4">
@@ -68,6 +68,8 @@
               </div>
             </div>
             <div class="card-body">
+             <div class="music-main">
+              <div class="music-sources">
               <div class="music-player-block" id="musicLocalPane">
                 <select class="form-select mb-2" id="musicSelect"></select>
                 <audio id="musicPlayer" controls style="width:100%"></audio>
@@ -109,6 +111,14 @@
                   </div>
                 </div>
               </div>
+              </div>
+              <!-- Volume de la source active (Local ou Spotify), même curseur que l'intensité DMX -->
+              <div class="music-fader" title="Volume de la musique (Local ou Spotify) · ↑ ↓">
+                <div class="music-fader__title">Volume</div>
+                <div class="music-fader__level" id="musicVolLevel">100%</div>
+                <input type="range" id="musicVol" class="v-fader" min="0" max="100" value="100" aria-label="Volume de la musique">
+              </div>
+             </div>
               <!-- Fond sonore de l'Ambiance (couches en boucle) -->
               <div class="amb-sound-row" title="Fond sonore lancé par 🎭 Ambiance">
                 <span class="small fw-semibold text-nowrap">🎭 Fond sonore</span>
@@ -256,10 +266,11 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="dmx.js?v=7"></script>
 <script src="main.js?v=4"></script>
-<script src="spotify.js?v=4"></script>
+<script src="spotify.js?v=5"></script>
 <script src="sequences.js?v=2"></script>
 <script src="keys.js?v=3"></script>
 <script src="ambiance.js?v=2"></script>
+<script src="musicvol.js?v=1"></script>
 <script src="dock.js?v=5"></script>
 </body>
 </html>
