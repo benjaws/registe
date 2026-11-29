@@ -14,9 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'gemini'
         set_account_setting('gemini_api_key', '');
         $gOk = 'Clé supprimée.';
     } else {
-        $key = trim($_POST['gemini_key'] ?? '');
-        if (!preg_match('/^[A-Za-z0-9_\-]{30,60}$/', $key)) {
-            $gErr = 'Ça ne ressemble pas à une clé Gemini (elle commence en général par « AIza »).';
+        $key = preg_replace('/\s+/', '', $_POST['gemini_key'] ?? '');   // copier-coller : espaces / retours à la ligne
+        if (!preg_match('/^[A-Za-z0-9._\-]{20,256}$/'   /* « AIza… » (anciennes) ou « AQ.… » (nouvelles clés AI Studio) */, $key)) {
+            $gErr = 'Ça ne ressemble pas à une clé Gemini (elle commence en général par « AQ. » ou « AIza »).';
         } else {
             set_account_setting('gemini_api_key', $key);
             $gOk = 'Clé enregistrée ✅';
@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'gemini'
             <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
             <div class="mb-3">
                 <label>Clé API<?= $gKey ? ' — enregistrée : <code>…' . htmlspecialchars(substr($gKey, -4)) . '</code>' : '' ?></label>
-                <input type="password" name="gemini_key" class="form-control" placeholder="<?= $gKey ? 'Coller une nouvelle clé pour la remplacer' : 'AIza…' ?>"
+                <input type="password" name="gemini_key" class="form-control" placeholder="<?= $gKey ? 'Coller une nouvelle clé pour la remplacer' : 'AQ.… ou AIza…' ?>"
                        autocomplete="new-password" spellcheck="false">
             </div>
             <div class="d-flex gap-2">
