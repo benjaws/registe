@@ -260,7 +260,6 @@ audio { border-radius: 10px; }
 .amb-chip .amb-sw { margin-left:auto; } .amb-chip .amb-sw i { width:10px; height:10px; }
 .amb-chip--learned { border-style:dashed; }
 
-.amb-sound-row { display:flex; align-items:center; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid #e9ecef; }
 
 /* Musique : curseur de volume vertical (même gabarit que l'intensité DMX) */
 .music-main { display:flex; gap:12px; align-items:stretch; }
@@ -280,3 +279,11 @@ audio { border-radius: 10px; }
 .v-fader::-moz-range-thumb { width:50px; height:28px; border-radius:9px; background:#fff; border:2px solid #1db954; }
 .music-sources .music-player-block { padding:12px; }
 .music-sources #musicPlayer { display:block; min-width:0; width:100%; }
+.music-main { gap:8px; }
+.music-fader { min-width:62px; }
+.music-fader__btn { margin-top:8px; padding:2px 10px; }
+.v-fader--amb::-webkit-slider-runnable-track { background:linear-gradient(to top,#38424d 0%,#8e5cd9 100%); }
+.v-fader--amb::-webkit-slider-thumb { border-color:#8e5cd9; }
+.v-fader--amb::-moz-range-track { background:linear-gradient(to top,#38424d,#8e5cd9); }
+.v-fader--amb::-moz-range-thumb { border-color:#8e5cd9; }
+.music-fader:not(.music-fader--amb)::after { content:""; display:block; height:37px; flex:0 0 auto; }

@@ -21,5 +21,13 @@
         if (sp) sp.addEventListener('input', () => { if (isSpotify()) refresh(); });
         document.addEventListener('registe:musictab', refresh);
         refresh();
+
+        // Fond sonore (le gain est appliqué par ambiance.js) : on affiche juste le pourcentage
+        const amb = $('ambVol'), ambLabel = $('ambVolLevel');
+        if (amb && ambLabel) {
+            const showAmb = () => { ambLabel.textContent = amb.value + '%'; };
+            amb.addEventListener('input', showAmb);
+            showAmb();
+        }
     });
 })();

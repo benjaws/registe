@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="styles.css" rel="stylesheet">
-    <link href="app.css?v=12" rel="stylesheet">
+    <link href="app.css?v=13" rel="stylesheet">
 </head>
 <body>
 <div class="container-fluid py-4">
@@ -114,17 +114,18 @@
               </div>
               <!-- Volume de la source active (Local ou Spotify), même curseur que l'intensité DMX -->
               <div class="music-fader" title="Volume de la musique (Local ou Spotify) · ↑ ↓">
-                <div class="music-fader__title">Volume</div>
+                <div class="music-fader__title">Musique</div>
                 <div class="music-fader__level" id="musicVolLevel">100%</div>
                 <input type="range" id="musicVol" class="v-fader" min="0" max="100" value="100" aria-label="Volume de la musique">
               </div>
-             </div>
-              <!-- Fond sonore de l'Ambiance (couches en boucle) -->
-              <div class="amb-sound-row" title="Fond sonore lancé par 🎭 Ambiance">
-                <span class="small fw-semibold text-nowrap">🎭 Fond sonore</span>
-                <input type="range" id="ambVol" min="0" max="100" value="60" class="form-range flex-grow-1" aria-label="Volume du fond sonore">
-                <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary text-nowrap" disabled>🔇 Couper</button>
+              <!-- Fond sonore lancé par 🎭 Ambiance (couches en boucle) -->
+              <div class="music-fader music-fader--amb" title="Fond sonore lancé par 🎭 Ambiance">
+                <div class="music-fader__title">Fond</div>
+                <div class="music-fader__level" id="ambVolLevel">60%</div>
+                <input type="range" id="ambVol" class="v-fader v-fader--amb" min="0" max="100" value="60" aria-label="Volume du fond sonore">
+                <button type="button" id="ambStopSound" class="btn btn-sm btn-outline-secondary music-fader__btn" title="Couper le fond sonore" disabled>🔇</button>
               </div>
+             </div>
             </div>
           </div>
         </div>
@@ -270,7 +271,7 @@
 <script src="sequences.js?v=2"></script>
 <script src="keys.js?v=3"></script>
 <script src="ambiance.js?v=2"></script>
-<script src="musicvol.js?v=1"></script>
+<script src="musicvol.js?v=2"></script>
 <script src="dock.js?v=5"></script>
 </body>
 </html>
