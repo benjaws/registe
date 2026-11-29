@@ -15,7 +15,7 @@
 </head>
 <body>
 <div class="container-fluid py-4">
-  <div style="max-width:1400px;margin:0 auto;">
+  <div>
     <header class="app-header">
       <div class="brand"><img src="logo.svg" class="brand-logo" alt=""> Régiste</div>
       <div class="brand-sub">Régie de spectacle d'impro</div>
