@@ -83,7 +83,7 @@ $statusLabel = ['pending' => 'En attente', 'active' => 'Actif', 'suspended' => '
       <div class="brand"><img src="logo.svg" class="brand-logo" alt=""> Régiste</div>
       <div class="brand-sub">Super-administration</div>
       <div class="header-actions">
-        <a href="regie.php" class="btn btn-outline-primary btn-sm">← Régie</a>
+        <a href="regie.php" data-back-regie class="btn btn-outline-primary btn-sm">← Régie</a>
         <a href="logout.php" class="btn btn-outline-primary btn-sm">Déconnexion</a>
       </div>
     </header>
@@ -145,5 +145,6 @@ $statusLabel = ['pending' => 'En attente', 'active' => 'Actif', 'suspended' => '
     </div>
   </div>
 </div>
+<script src="backregie.js?v=1"></script>
 </body>
 </html>

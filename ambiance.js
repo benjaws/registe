@@ -250,4 +250,6 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => { bind(); hookSound(); load(); });
+    // Retour depuis l'onglet Paramètres : nouveaux fonds sonores, ambiances, clé Gemini
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
 })();

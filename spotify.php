@@ -53,7 +53,7 @@
         <div class="card" id="setupDone" style="display:none;text-align:center;">
             <p><strong>✓ Connecté à Spotify.</strong></p>
             <p class="muted">Le lecteur se trouve dans la carte « Musique » de la régie (onglet Spotify).</p>
-            <a class="green" href="regie.php" style="display:inline-block;text-decoration:none;">Retour à la régie</a>
+            <a class="green" href="regie.php" data-back-regie style="display:inline-block;text-decoration:none;">Retour à la régie</a>
             <p class="muted" style="margin-top:14px;"><a href="#" id="logoutBtn">Déconnexion</a> · <a href="#" class="resetClientId">Changer le Client ID</a></p>
         </div>
 
@@ -61,5 +61,6 @@
     </div>
 
     <script src="spotify.js?v=2"></script>
+<script src="backregie.js?v=1"></script>
 </body>
 </html>

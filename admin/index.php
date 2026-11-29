@@ -22,7 +22,7 @@
         <div class="brand"><img src="../logo.svg" class="brand-logo" alt=""> Régiste</div>
         <div class="brand-sub">Paramètres</div>
         <div class="header-actions">
-          <a href="../regie.php" class="btn btn-outline-primary btn-sm">← Retour à la régie</a>
+          <a href="../regie.php" data-back-regie class="btn btn-outline-primary btn-sm">← Retour à la régie</a>
         </div>
       </header>
       <div class="card p-4 shadow-sm">
@@ -331,7 +331,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="admin.js?v=3"></script>
-<script src="../sequences.js?v=1"></script>
+<script src="../sequences.js?v=3"></script>
 <script src="sequences-admin.js?v=1"></script>
 <script src="sounds-admin.js?v=1"></script>
 <script src="../dock.js?v=5"></script>
@@ -343,5 +343,6 @@
     document.addEventListener('DOMContentLoaded', open);
   })();
 </script>
+<script src="../backregie.js?v=1"></script>
 </body>
 </html>

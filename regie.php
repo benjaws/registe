@@ -22,9 +22,9 @@
       <div class="header-actions">
         <a href="chrono.php" target="_blank" class="btn btn-outline-primary btn-sm">⏱️ Chrono (écran)</a>
         <button type="button" id="keysHelpBtn" class="btn btn-outline-primary btn-sm" title="Raccourcis clavier (?)">⌨️ Raccourcis</button>
-        <a href="admin/" class="btn btn-outline-primary btn-sm">⚙️ Paramètres</a>
-        <?php if (is_superadmin()): ?><a href="superadmin.php" class="btn btn-outline-primary btn-sm">👑 Super-admin</a><?php endif; ?>
-        <a href="account.php" class="btn btn-outline-primary btn-sm">👤 <?= htmlspecialchars($acct['company']) ?></a>
+        <a href="admin/" target="registe-reglages" class="btn btn-outline-primary btn-sm">⚙️ Paramètres</a>
+        <?php if (is_superadmin()): ?><a href="superadmin.php" target="registe-reglages" class="btn btn-outline-primary btn-sm">👑 Super-admin</a><?php endif; ?>
+        <a href="account.php" target="registe-reglages" class="btn btn-outline-primary btn-sm">👤 <?= htmlspecialchars($acct['company']) ?></a>
         <a href="logout.php" class="btn btn-outline-primary btn-sm">Déconnexion</a>
       </div>
     </header>
@@ -79,7 +79,7 @@
                 <div id="spOff" class="sp-off" style="display:none;">
                   <p>Connecte ton compte Spotify (Premium) pour chercher et lancer des titres d'ici.</p>
                   <button type="button" id="spConnect" class="btn btn-success btn-sm">Se connecter à Spotify</button>
-                  <div><a href="spotify.php" class="sp-small">Configuration</a></div>
+                  <div><a href="spotify.php" target="registe-reglages" class="sp-small">Configuration</a></div>
                 </div>
 
                 <div id="spOn" style="display:none;">
@@ -176,7 +176,7 @@
         <div class="card shadow-sm" id="seqPanel">
           <div class="card-header d-flex justify-content-between align-items-center">
             <span>🎬 Séquences</span>
-            <a href="admin/#sequences" class="btn btn-sm btn-outline-primary">✏️ Modifier</a>
+            <a href="admin/#sequences" target="registe-reglages" class="btn btn-sm btn-outline-primary">✏️ Modifier</a>
           </div>
           <div class="card-body">
             <div id="seqList" class="seq-list"><div class="seq-empty">Chargement…</div></div>
@@ -265,12 +265,12 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="dmx.js?v=7"></script>
-<script src="main.js?v=4"></script>
+<script src="dmx.js?v=8"></script>
+<script src="main.js?v=5"></script>
 <script src="spotify.js?v=5"></script>
-<script src="sequences.js?v=2"></script>
+<script src="sequences.js?v=3"></script>
 <script src="keys.js?v=3"></script>
-<script src="ambiance.js?v=2"></script>
+<script src="ambiance.js?v=3"></script>
 <script src="musicvol.js?v=2"></script>
 <script src="dock.js?v=5"></script>
 </body>

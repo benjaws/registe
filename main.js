@@ -8,6 +8,7 @@ async function loadCategories() {
             .map((cat, idx) => ({ ...cat, idx }))
             .filter(cat => cat.active !== false); // Par défaut active si pas de propriété
         const select = document.getElementById('catSelect');
+        const prev = select.value;
         select.innerHTML = '';
         // Regroupe les catégories par type
         const groups = activeCats.reduce((acc, cat) => {
@@ -27,6 +28,7 @@ async function loadCategories() {
             });
             select.appendChild(og);
         });
+        if (prev !== '' && select.querySelector('option[value="' + prev + '"]')) select.value = prev;
     }
 }
 
@@ -278,12 +280,16 @@ document.getElementById('stopBtn').addEventListener('click', async function() {
 
 
 // Charge les musiques actives dans le select public, filtrées par type si fourni
-async function loadMusicsPublic(type = null) {
+// keep = rafraîchissement au retour sur l'onglet : on garde le titre choisi et on ne coupe pas la lecture
+let musicType = null;
+async function loadMusicsPublic(type = null, keep = false) {
+    musicType = type;
     const res = await fetch('data/musics.json.php?' + Date.now());
     if(res.ok) {
         const musics = await res.json();
         const select = document.getElementById('musicSelect');
         if (!select) return;
+        const prev = select.value;
         select.innerHTML = '';
         musics
             .filter(m => m.active !== false && (!type || (Array.isArray(m.types) && m.types.includes(type))))
@@ -295,6 +301,8 @@ async function loadMusicsPublic(type = null) {
             });
         // Charger la première musique si dispo, sinon retirer la source
         const player = document.getElementById('musicPlayer');
+        if (keep && prev && Array.from(select.options).some(o => o.value === prev)) { select.value = prev; return; }
+        if (keep && !player.paused) return;
         if(select.options.length > 0) {
             player.src = 'music/' + select.value;
         } else {
@@ -313,6 +321,12 @@ if(musicSelect) {
 
 loadCategories();
 loadMusicsPublic();
+// Retour depuis l'onglet Paramètres : catégories et musiques à jour, sans interrompre la lecture
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    loadCategories();
+    loadMusicsPublic(musicType, true);
+});
 
 // --- Historique des catégories (localStorage) ---
 function getCatHistory() {

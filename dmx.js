@@ -138,18 +138,32 @@
     }
 
     // --- Chargement des projecteurs ---
-    async function loadFixtures() {
+    const fixSig = l => JSON.stringify(l.map(f => [f.id, f.name, f.address, f.type]));
+    async function fetchFixtures() {
         let list = null;
         try {
             const res = await fetch('data/fixtures.json.php?' + Date.now(), { cache: 'no-store' });
             if (res.ok) list = await res.json();
         } catch (e) { /* fallback ci-dessous */ }
         if (!Array.isArray(list) || !list.length) list = DEFAULT_FIXTURES;
-        fixtures = list.map((f, i) => ({
+        return list.map((f, i) => ({
             id: f.id || ('idx' + i), name: f.name, address: parseInt(f.address, 10),
             type: FIXTURE_TYPES[f.type] ? f.type : 'RGBW',
             color: WARM.slice(),
         }));
+    }
+    async function loadFixtures() { fixtures = await fetchFixtures(); }
+    // Retour sur l'onglet de la régie : on reconstruit seulement si les projecteurs ont changé
+    // (couleurs gardées par projecteur, l'effet d'ambiance en cours s'arrête)
+    async function reloadFixtures() {
+        const next = await fetchFixtures();
+        if (fixSig(next) === fixSig(fixtures)) return;
+        stopEffect();
+        const old = new Map(fixtures.map(fx => [fx.id, fx.color]));
+        next.forEach(fx => { if (old.has(fx.id)) fx.color = old.get(fx.id).slice(); });
+        fixtures = next;
+        buildControls();
+        if (running) refresh();
     }
 
     // --- Connexion ---
@@ -446,5 +460,6 @@
         await loadFixtures();
         buildControls();
         tryAutoReconnect();
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reloadFixtures(); });
     });
 })();

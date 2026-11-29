@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'gemini'
 <div class="container" style="max-width:520px;margin-top:6vh;">
     <header class="app-header">
         <div class="brand"><img src="logo.svg" class="brand-logo" alt=""> Régiste</div>
-        <div class="header-actions"><a href="regie.php" class="btn btn-outline-primary btn-sm">← Régie</a></div>
+        <div class="header-actions"><a href="regie.php" data-back-regie class="btn btn-outline-primary btn-sm">← Régie</a></div>
     </header>
 
     <div class="card p-4 shadow-sm">
@@ -98,5 +98,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'gemini'
         </form>
     </div>
 </div>
+<script src="backregie.js?v=1"></script>
 </body>
 </html>
