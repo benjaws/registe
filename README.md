@@ -168,7 +168,7 @@ oiseaux, cloches, gouttes, tic-tac, accord tenu…). `↓` / `Tab` choisissent u
 - Le fond sonore s’arrête au **Stopper**, à « Couper le son » (tablette) ou via **🔇 Couper** ; son volume se règle dans la carte **Musique**.
 - Dans le dock : chaque ambiance peut aller sur une touche (groupe *Ambiances*), plus « Taper un lieu » et « Couper fond ».
 - **⚙️ Paramètres → 🔊 Fonds sonores** : dépose un vrai enregistrement par couche (rangé dans `nappes/<compte>/`).
-  Sans fichier, vent, pluie, vagues, feu, accord tenu… sont synthétisés ; foule, oiseaux et cloches restent muets.
+  Sans fichier, vent, pluie, vagues, feu, tic-tac… sont synthétisés ; accord tenu, foule, oiseaux et cloches restent muets.
 
 La clé Gemini se colle dans **👤 Mon compte → Clé Gemini** (par compagnie). À défaut, celle du serveur (`.env`) :
 

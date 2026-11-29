@@ -270,7 +270,7 @@
 <script src="spotify.js?v=5"></script>
 <script src="sequences.js?v=3"></script>
 <script src="keys.js?v=3"></script>
-<script src="ambiance.js?v=3"></script>
+<script src="ambiance.js?v=4"></script>
 <script src="musicvol.js?v=2"></script>
 <script src="dock.js?v=5"></script>
 </body>

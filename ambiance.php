@@ -113,7 +113,7 @@ function amb_clean($d, $text) {
         'intensity' => (int)$num($d['intensity'] ?? null, 15, 100, 70),
         'effect' => in_array($d['effect'] ?? '', AMB_EFFECTS, true) ? $d['effect'] : 'static',
         'fade' => round($num($d['fade'] ?? null, 0.5, 8, 2.5), 1),
-        'sound' => ['mood' => in_array($mood, AMB_MOODS, true) ? $mood : 'sombre', 'layers' => $layers ?: ['drone' => 0.5]],
+        'sound' => ['mood' => in_array($mood, AMB_MOODS, true) ? $mood : 'sombre', 'layers' => $layers],
         'keywords' => array_slice(array_values(array_filter((array)($d['keywords'] ?? []), 'is_string')), 0, 8),
         'learned_from' => mb_substr($text, 0, 80),
     ];
@@ -148,7 +148,7 @@ function amb_ask_gemini($text) {
         . "- effect : static=fixe, fire=flammes, candle=bougie, pulse=respiration lente, flicker=néon défaillant, storm=orage/éclairs, heartbeat=battement de cœur, wave=vagues d'un projecteur à l'autre.\n"
         . "- fade : transition en secondes (1 à 6).\n"
         . "- sound.mood : " . implode(', ', AMB_MOODS) . ".\n"
-        . "- sound.layers : 1 à 4 couches parmi " . implode(', ', AMB_LAYERS) . ", volume 0.1 à 1. drone=nappe tenue (presque toujours utile), hum=bourdonnement électrique, crowd=brouhaha, drip=gouttes, clock=tic-tac.\n"
+        . "- sound.layers : 1 à 3 bruits d'ambiance réalistes parmi " . implode(', ', array_diff(AMB_LAYERS, ['drone'])) . ", volume 0.1 à 0.8. hum=bourdonnement électrique, crowd=brouhaha, drip=gouttes, clock=tic-tac. Fond discret, jamais angoissant sauf si le lieu l'est vraiment (heartbeat seulement pour le suspense).\n"
         . "- keywords : 4 à 8 mots français proches (lieux ou situations similaires), au singulier.\n"
         . "- name : nom court de l'ambiance en français.\nRéponds uniquement en JSON.";
     $post = function ($config) use ($model, $key, $system, $text) {

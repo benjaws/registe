@@ -14,7 +14,6 @@
    "mood": "clair",
    "layers": {
     "hum": 0.4,
-    "drone": 0.2,
     "clock": 0.15
    }
   },
@@ -43,7 +42,6 @@
   "sound": {
    "mood": "etrange",
    "layers": {
-    "drone": 0.6,
     "wind": 0.4,
     "drip": 0.3
    }
@@ -75,8 +73,7 @@
    "mood": "chaud",
    "layers": {
     "fire": 0.5,
-    "crowd": 0.5,
-    "drone": 0.2
+    "crowd": 0.5
    }
   },
   "keywords": [
@@ -106,7 +103,6 @@
    "mood": "sombre",
    "layers": {
     "wind": 0.5,
-    "drone": 0.4,
     "birds": 0.1
    }
   },
@@ -192,7 +188,6 @@
   "sound": {
    "mood": "etrange",
    "layers": {
-    "drone": 0.6,
     "drip": 0.3,
     "waves": 0.3
    }
@@ -222,8 +217,7 @@
    "mood": "tendu",
    "layers": {
     "rain": 0.8,
-    "wind": 0.5,
-    "drone": 0.3
+    "wind": 0.5
    }
   },
   "keywords": [
@@ -250,8 +244,7 @@
    "mood": "chaud",
    "layers": {
     "fire": 0.8,
-    "wind": 0.2,
-    "drone": 0.15
+    "wind": 0.2
    }
   },
   "keywords": [
@@ -277,7 +270,6 @@
   "sound": {
    "mood": "chaud",
    "layers": {
-    "drone": 0.3,
     "crowd": 0.15
    }
   },
@@ -306,7 +298,6 @@
   "sound": {
    "mood": "joyeux",
    "layers": {
-    "drone": 0.4,
     "crowd": 0.6,
     "heartbeat": 0.4
    }
@@ -336,8 +327,7 @@
   "sound": {
    "mood": "etrange",
    "layers": {
-    "hum": 0.5,
-    "drone": 0.6
+    "hum": 0.5
    }
   },
   "keywords": [
@@ -394,7 +384,6 @@
   "sound": {
    "mood": "sombre",
    "layers": {
-    "drone": 0.6,
     "bells": 0.4
    }
   },
@@ -424,7 +413,6 @@
    "mood": "etrange",
    "layers": {
     "wind": 0.6,
-    "drone": 0.5,
     "bells": 0.1
    }
   },
@@ -455,7 +443,6 @@
    "mood": "tendu",
    "layers": {
     "fire": 0.6,
-    "drone": 0.7,
     "heartbeat": 0.3
    }
   },
@@ -483,7 +470,6 @@
   "sound": {
    "mood": "clair",
    "layers": {
-    "drone": 0.5,
     "bells": 0.3,
     "birds": 0.2
    }
@@ -513,8 +499,7 @@
    "mood": "tendu",
    "layers": {
     "hum": 0.5,
-    "clock": 0.4,
-    "drone": 0.3
+    "clock": 0.4
    }
   },
   "keywords": [
@@ -542,8 +527,7 @@
   "sound": {
    "mood": "tendu",
    "layers": {
-    "heartbeat": 0.7,
-    "drone": 0.6
+    "heartbeat": 0.7
    }
   },
   "keywords": [
@@ -657,8 +641,7 @@
   "sound": {
    "mood": "clair",
    "layers": {
-    "wind": 0.8,
-    "drone": 0.3
+    "wind": 0.8
    }
   },
   "keywords": [
@@ -687,8 +670,7 @@
   "sound": {
    "mood": "chaud",
    "layers": {
-    "wind": 0.6,
-    "drone": 0.4
+    "wind": 0.6
    }
   },
   "keywords": [
@@ -716,8 +698,7 @@
    "mood": "etrange",
    "layers": {
     "hum": 0.6,
-    "drip": 0.3,
-    "drone": 0.4
+    "drip": 0.3
    }
   },
   "keywords": [
@@ -744,8 +725,7 @@
   "sound": {
    "mood": "sombre",
    "layers": {
-    "clock": 0.3,
-    "drone": 0.2
+    "clock": 0.3
    }
   },
   "keywords": [
@@ -862,7 +842,6 @@
    "mood": "tendu",
    "layers": {
     "clock": 0.4,
-    "drone": 0.3,
     "crowd": 0.1
    }
   },

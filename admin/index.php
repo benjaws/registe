@@ -333,7 +333,7 @@
 <script src="admin.js?v=3"></script>
 <script src="../sequences.js?v=3"></script>
 <script src="sequences-admin.js?v=1"></script>
-<script src="sounds-admin.js?v=1"></script>
+<script src="sounds-admin.js?v=2"></script>
 <script src="../dock.js?v=5"></script>
 <script>
   // Lien direct admin/#dock

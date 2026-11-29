@@ -11,7 +11,7 @@
         { id: 'rain',      label: '🌧️ Pluie',               ex: 'orage',                         synth: true },
         { id: 'waves',     label: '🌊 Vagues',              ex: 'plage, sous l\'eau',            synth: true },
         { id: 'fire',      label: '🔥 Feu qui crépite',     ex: 'feu de camp, banquet, enfer',   synth: true },
-        { id: 'drone',     label: '🎹 Accord tenu',         ex: 'presque toutes (fond musical grave)', synth: true },
+        { id: 'drone',     label: '🎹 Accord tenu',         ex: 'muet sans fichier (la version synthétique faisait film d’horreur)', synth: false },
         { id: 'hum',       label: '⚡ Bourdonnement électrique', ex: 'hôpital, vaisseau, labo',  synth: true },
         { id: 'heartbeat', label: '💓 Battement de cœur',   ex: 'tension, boîte de nuit',        synth: true },
         { id: 'drip',      label: '💧 Gouttes',             ex: 'sous-sol, labo, sous l\'eau',   synth: true },

@@ -61,18 +61,8 @@
         g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         s.connect(filt('bandpass', f, q)).connect(g).connect(out); s.start(t, Math.random() * 3); s.stop(t + dur + 0.02);
     }
-    const CHORDS = { sombre: [55, 82.4, 130.8], chaud: [65.4, 98, 164.8], tendu: [55, 77.8, 116.5],
-                     clair: [110, 165, 220], etrange: [61.7, 87.3, 92.5], joyeux: [98, 123.5, 146.8] };
     const LAYERS = {
-        drone(out, mood) {
-            const lp = filt('lowpass', 600, 2); lp.connect(out); lfo(lp.frequency, 0.05, 250, 600);
-            (CHORDS[mood] || CHORDS.sombre).forEach((f, i) => [-3, 3].forEach(det => {
-                const o = ctx.createOscillator(), g = ctx.createGain();
-                o.type = i ? 'triangle' : 'sawtooth'; o.frequency.value = f;
-                o.detune.value = det + (mood === 'etrange' ? Math.random() * 30 : 0);
-                g.gain.value = 0.12; o.connect(g).connect(lp); o.start();
-            }));
-        },
+        // drone (accord tenu), crowd, birds, bells : pas de synthèse (trop lugubre ou faux) → uniquement un vrai enregistrement
         wind(out) { const bp = filt('bandpass', 500, 0.8), g = ctx.createGain();
             noise().connect(bp).connect(g).connect(out); lfo(bp.frequency, 0.07, 300, 600); lfo(g.gain, 0.11, 0.35, 0.55); },
         rain(out) { const g = ctx.createGain(); g.gain.value = 0.35;
@@ -89,7 +79,6 @@
                 blip(out, next, { f0: 70, f1: 40, dur: 0.18, gain: 0.9 }); blip(out, next + 0.28, { f0: 60, f1: 35, dur: 0.16, gain: 0.6 }); next += 1.1; } }); },
         waves(out) { const lp = filt('lowpass', 700), g = ctx.createGain();
             noise().connect(lp).connect(g).connect(out); lfo(g.gain, 0.09, 0.45, 0.5); lfo(lp.frequency, 0.09, 400, 800); },
-        // crowd, birds, bells : pas de synthèse (sonnait faux) → uniquement un vrai enregistrement
         drip(out) { every(0.5, 2.5, t => blip(out, t, { f0: 900 + Math.random() * 500, f1: 300, dur: 0.12, gain: 0.35 })); },
         clock(out) { let k = 0; every(1, 1, t => burst(out, t, { dur: 0.03, f: (k++ % 2) ? 2600 : 3400, q: 8, gain: 0.8 })); },
     };
