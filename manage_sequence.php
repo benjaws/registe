@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/auth.php';
-require __DIR__ . '/sequences_db.php';
+require_once __DIR__ . '/sequences_db.php';
+require_once __DIR__ . '/shows_lib.php';
 require_login_api();
 // CRUD des séquences personnalisées — isolé par compte
 header('Content-Type: application/json; charset=utf-8');
@@ -9,6 +10,7 @@ $input = json_decode(file_get_contents('php://input'), true) ?: [];
 $db = db();
 $aid = account_id();
 ensure_sequences_table();
+$sid = current_show_id();
 
 function fail($code, $msg) { http_response_code($code); echo json_encode(['error' => $msg]); exit; }
 
@@ -25,12 +27,13 @@ if ($action === 'save') {
             || (($s['fade'] ?? 0) > 0))) {
         fail(400, 'Une séquence en boucle doit contenir au moins une attente ou un fondu');
     }
-    // Un seul déclencheur « Jouer » et un seul « Stopper » par compte
+    // Un seul déclencheur « Jouer » et un seul « Stopper » par spectacle
     if ($trigger !== '') {
-        $st = $db->prepare('UPDATE sequences SET trigger_on=\'\' WHERE account_id=? AND trigger_on=? AND id<>?');
+        $st = $db->prepare('UPDATE sequences SET trigger_on=\'\' WHERE account_id=? AND show_id=? AND trigger_on=? AND id<>?');
         $st->bindValue(1, $aid, SQLITE3_TEXT);
-        $st->bindValue(2, $trigger, SQLITE3_TEXT);
-        $st->bindValue(3, $input['id'] ?? '', SQLITE3_TEXT);
+        $st->bindValue(2, $sid, SQLITE3_TEXT);
+        $st->bindValue(3, $trigger, SQLITE3_TEXT);
+        $st->bindValue(4, $input['id'] ?? '', SQLITE3_TEXT);
         $st->execute();
     }
     $json = json_encode($steps, JSON_UNESCAPED_UNICODE);
@@ -55,10 +58,11 @@ if ($action === 'save') {
         exit;
     }
     $id = uniqid();
-    $pm = $db->prepare('SELECT COALESCE(MAX(position),-1)+1 FROM sequences WHERE account_id=?');
+    $pm = $db->prepare('SELECT COALESCE(MAX(position),-1)+1 FROM sequences WHERE account_id=? AND show_id=?');
     $pm->bindValue(1, $aid, SQLITE3_TEXT);
+    $pm->bindValue(2, $sid, SQLITE3_TEXT);
     $pos = (int)$pm->execute()->fetchArray(SQLITE3_NUM)[0];
-    $st = $db->prepare('INSERT INTO sequences (id, name, trigger_on, is_loop, steps, position, account_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $st = $db->prepare('INSERT INTO sequences (id, name, trigger_on, is_loop, steps, position, account_id, show_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     $st->bindValue(1, $id, SQLITE3_TEXT);
     $st->bindValue(2, $name, SQLITE3_TEXT);
     $st->bindValue(3, $trigger, SQLITE3_TEXT);
@@ -66,6 +70,7 @@ if ($action === 'save') {
     $st->bindValue(5, $json, SQLITE3_TEXT);
     $st->bindValue(6, $pos, SQLITE3_INTEGER);
     $st->bindValue(7, $aid, SQLITE3_TEXT);
+    $st->bindValue(8, $sid, SQLITE3_TEXT);
     $st->execute();
     echo json_encode(['id' => $id]);
     exit;

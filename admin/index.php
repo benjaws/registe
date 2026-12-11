@@ -25,8 +25,16 @@
           <a href="../regie.php" data-back-regie class="btn btn-outline-primary btn-sm">← Retour à la régie</a>
         </div>
       </header>
+      <div id="showBar" class="d-flex flex-wrap align-items-center gap-2 mb-3 px-3 py-2 rounded-3" style="background:#fdf7db;border:1px solid #ecd77a">
+        <span class="fw-bold">🎭 Spectacle :</span>
+        <select id="showBarSelect" class="form-select form-select-sm" style="width:auto;min-width:220px"></select>
+        <span class="small text-muted">Projecteurs, plan de scène, séquences et programme sont ceux de ce spectacle. C'est aussi celui que la régie utilise.</span>
+      </div>
       <div class="card p-4 shadow-sm">
         <ul class="nav nav-tabs" id="adminTab" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="shows-tab" data-bs-toggle="tab" data-bs-target="#showsPanel" type="button" role="tab">🎭 Spectacles</button>
+          </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link active" id="cat-tab" data-bs-toggle="tab" data-bs-target="#cat" type="button" role="tab">Catégories d'impro</button>
           </li>
@@ -47,6 +55,33 @@
           </li>
         </ul>
         <div class="tab-content mt-3">
+          <div class="tab-pane fade" id="showsPanel" role="tabpanel">
+            <p class="text-muted small mb-2">Prépare tes spectacles en avance : chacun garde ses projecteurs, son plan de scène, ses séquences
+              et son programme (l'ordre des catégories). Catégories, musiques et ambiances sont communes à tous.</p>
+            <div id="showList" class="list-group mb-3"></div>
+            <form id="showNewForm" class="row g-2 align-items-end mb-4">
+              <div class="col-12 col-md-4"><label class="small">Nouveau spectacle</label>
+                <input name="name" class="form-control" placeholder="Match contre les Zèbres" required maxlength="80"></div>
+              <div class="col-6 col-md-2"><label class="small">Date</label><input name="date" type="date" class="form-control"></div>
+              <div class="col-6 col-md-2"><label class="small">Lieu</label><input name="venue" class="form-control" maxlength="80"></div>
+              <div class="col-8 col-md-2"><label class="small">Partir de</label><select name="from" class="form-select"></select></div>
+              <div class="col-4 col-md-2 d-grid"><button class="btn btn-primary">Créer</button></div>
+            </form>
+
+            <div id="progEditor" class="p-3 border rounded-3" style="background:#f6f7f9">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h5 class="mb-0">📋 Programme — <span id="progShowName"></span></h5>
+                <span id="progSaved" class="small text-muted"></span>
+              </div>
+              <p class="small text-muted mb-2">L'ordre des impros. Durée vide = tirée au sort parmi celles de la catégorie ;
+                thème vide = généré comme d'habitude. Dans la régie : bouton « Suivante » ou touche <kbd>P</kbd>.</p>
+              <div id="progItems"></div>
+              <div class="d-flex flex-wrap gap-2 mt-2">
+                <select id="progAddCat" class="form-select" style="width:auto;min-width:220px"></select>
+                <button type="button" id="progAddBtn" class="btn btn-outline-primary">+ Ajouter</button>
+              </div>
+            </div>
+          </div>
           <div class="tab-pane fade show active" id="cat" role="tabpanel">
           <form id="catForm" class="mb-3">
             <div class="row g-2">
@@ -354,6 +389,7 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="../stage.js?v=1"></script>
 <script src="admin.js?v=4"></script>
+<script src="shows-admin.js?v=1"></script>
 <script src="../sequences.js?v=3"></script>
 <script src="sequences-admin.js?v=1"></script>
 <script src="sounds-admin.js?v=3"></script>
@@ -364,6 +400,7 @@
     const open = () => {
       if (!window.bootstrap) return;
       if (location.hash === '#dock') bootstrap.Tab.getOrCreateInstance(document.getElementById('dock-tab')).show();
+      if (location.hash === '#spectacles') bootstrap.Tab.getOrCreateInstance(document.getElementById('shows-tab')).show();
       if (location.hash === '#plan') {
         bootstrap.Tab.getOrCreateInstance(document.getElementById('fixture-tab')).show();
         setTimeout(() => document.getElementById('plan').scrollIntoView({ behavior: 'smooth' }), 200);

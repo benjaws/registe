@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/auth.php';
-require __DIR__ . '/settings_db.php';
+require_once __DIR__ . '/settings_db.php';
 require_login_page();
 $me = current_account();
 $error = ''; $ok = false;

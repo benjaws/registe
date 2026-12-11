@@ -1,9 +1,10 @@
 <?php
 require __DIR__ . '/auth.php';
-require __DIR__ . '/settings_db.php';
-require __DIR__ . '/gemini_lib.php';
+require_once __DIR__ . '/settings_db.php';
+require_once __DIR__ . '/gemini_lib.php';
+require_once __DIR__ . '/shows_lib.php';
 require_login_api();
-// Plan de scène : quel projecteur éclaire quelle zone du plateau.
+// Plan de scène du spectacle actif : quel projecteur éclaire quelle zone du plateau.
 // Le téléphone filme (scene.php), la régie allume les projecteurs un par un (le DMX ne sort que du PC).
 //
 //   GET                     → { map, hasPhoto, llm }
@@ -17,7 +18,8 @@ require_login_api();
 
 $aid = account_id();
 $relayFile = __DIR__ . '/data/calib_state_' . $aid . '.json';
-$photoFile = __DIR__ . '/data/scene_' . $aid . '.jpg';
+$sid = current_show_id();
+$photoFile = show_photo_file($aid, $sid);
 
 const SM_SIDES = ['jardin', 'centre', 'cour', 'tout'];
 const SM_DEPTHS = ['avant', 'milieu', 'fond', 'tout'];
@@ -27,7 +29,7 @@ function fail($code, $msg) { http_response_code($code); echo json_encode(['error
 function out($d) { echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 
 function load_map() {
-    $m = json_decode(account_setting('stage_map'), true);
+    $m = json_decode(account_setting('stage_map:' . current_show_id()), true);
     return is_array($m) ? $m : null;
 }
 
@@ -175,8 +177,9 @@ if ($action === 'save') {
     if (strlen($bin) > 6 * 1024 * 1024) fail(413, 'Photo trop lourde');
 
     // Projecteurs du compte (on ne garde que les mesures de projecteurs existants)
-    $st = db()->prepare('SELECT id, name FROM fixtures WHERE account_id = ? ORDER BY position, address');
+    $st = db()->prepare('SELECT id, name FROM fixtures WHERE account_id = ? AND show_id = ? ORDER BY position, address');
     $st->bindValue(1, $aid, SQLITE3_TEXT);
+    $st->bindValue(2, $sid, SQLITE3_TEXT);
     $res = $st->execute();
     $names = [];
     while ($r = $res->fetchArray(SQLITE3_ASSOC)) $names[$r['id']] = $r['name'];
@@ -227,7 +230,7 @@ if ($action === 'save') {
     }
 
     file_put_contents($photoFile, $bin);
-    set_account_setting('stage_map', json_encode($map, JSON_UNESCAPED_UNICODE));
+    set_account_setting('stage_map:' . $sid, json_encode($map, JSON_UNESCAPED_UNICODE));
     map_changed($relayFile);
     out(['map' => $map, 'warning' => $warning]);
 }
@@ -243,13 +246,13 @@ if ($action === 'edit') {
     $lab = trim((string)($input['label'] ?? ''));
     $f['label'] = $lab !== '' ? mb_substr($lab, 0, 40) : sm_label($f['side'], $f['depth'], $f['role']);
     unset($f);
-    set_account_setting('stage_map', json_encode($map, JSON_UNESCAPED_UNICODE));
+    set_account_setting('stage_map:' . $sid, json_encode($map, JSON_UNESCAPED_UNICODE));
     map_changed($relayFile);
     out(['map' => $map]);
 }
 
 if ($action === 'clear') {
-    set_account_setting('stage_map', '');
+    set_account_setting('stage_map:' . $sid, '');
     if (is_file($photoFile)) unlink($photoFile);
     map_changed($relayFile);
     out(['ok' => true]);

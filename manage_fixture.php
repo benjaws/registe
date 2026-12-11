@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/auth.php';
+require_once __DIR__ . '/shows_lib.php';
 require_login_api();
 // CRUD des projecteurs (fixtures) — isolé par compte
 header('Content-Type: application/json; charset=utf-8');
@@ -7,6 +8,7 @@ header('Content-Type: application/json; charset=utf-8');
 $input = json_decode(file_get_contents('php://input'), true) ?: [];
 $db = db();
 $aid = account_id();
+$sid = current_show_id();
 
 $ALLOWED_TYPES = ['RGB', 'RGBW', 'RGB_DIM', 'DIM_RGB', 'RGBW_DIM', 'DIM_RGBW'];
 
@@ -37,16 +39,18 @@ if ($action === 'add' || $action === 'update') {
     }
     // add
     $id = uniqid();
-    $pm = $db->prepare('SELECT COALESCE(MAX(position),-1)+1 FROM fixtures WHERE account_id=?');
+    $pm = $db->prepare('SELECT COALESCE(MAX(position),-1)+1 FROM fixtures WHERE account_id=? AND show_id=?');
     $pm->bindValue(1, $aid, SQLITE3_TEXT);
+    $pm->bindValue(2, $sid, SQLITE3_TEXT);
     $pos = (int)$pm->execute()->fetchArray(SQLITE3_NUM)[0];
-    $stmt = $db->prepare('INSERT INTO fixtures (id, name, address, type, position, account_id) VALUES (?, ?, ?, ?, ?, ?)');
+    $stmt = $db->prepare('INSERT INTO fixtures (id, name, address, type, position, account_id, show_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
     $stmt->bindValue(1, $id, SQLITE3_TEXT);
     $stmt->bindValue(2, $name, SQLITE3_TEXT);
     $stmt->bindValue(3, $address, SQLITE3_INTEGER);
     $stmt->bindValue(4, $type, SQLITE3_TEXT);
     $stmt->bindValue(5, $pos, SQLITE3_INTEGER);
     $stmt->bindValue(6, $aid, SQLITE3_TEXT);
+    $stmt->bindValue(7, $sid, SQLITE3_TEXT);
     $stmt->execute();
     echo json_encode(['id' => $id]);
     exit;

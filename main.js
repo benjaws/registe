@@ -81,11 +81,16 @@ document.getElementById('selectCatForm').addEventListener('submit', async functi
     if(res.ok) {
         const cats = await res.json();
         selectedCat = cats[idx];
+        // Impro chargée depuis le programme du spectacle : durée et thème éventuellement imposés
+        const prog = window.__progOverride; window.__progOverride = null;
         // Tirage durée
-        selectedDuree = selectedCat.durees[Math.floor(Math.random()*selectedCat.durees.length)];
+        selectedDuree = (prog && prog.duree) ? prog.duree : selectedCat.durees[Math.floor(Math.random()*selectedCat.durees.length)];
         document.getElementById('duree').textContent = formatTime(selectedDuree);
         // Thème généré uniquement si la catégorie l'autorise
-        if (selectedCat.theme_generated === false) {
+        if (prog && prog.theme) {
+            selectedTheme = prog.theme;
+            document.getElementById('theme').textContent = selectedTheme;
+        } else if (selectedCat.theme_generated === false) {
             selectedTheme = '';
             document.getElementById('theme').textContent = '—';
         } else {

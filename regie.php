@@ -33,6 +33,7 @@
       <!-- Colonne gauche : impro + musique -->
       <div class="col-12 col-lg-4">
         <div class="card p-4 shadow-sm h-100">
+          <div id="progBox" class="mb-3"></div>
           <form id="selectCatForm" class="mb-3">
             <label for="catSelect">Catégorie</label>
             <div class="d-flex gap-2">
@@ -227,6 +228,7 @@
       <div class="modal-body">
         <h6>Impro</h6>
         <dl>
+          <dt><kbd>P</kbd></dt><dd>Programme : charger l'impro suivante du spectacle</dd>
           <dt><kbd>V</kbd></dt><dd>Valider la catégorie (tirage durée + thème)</dd>
           <dt><kbd>J</kbd></dt><dd>Jouer (lance le chrono)</dd>
           <dt><kbd>S</kbd></dt><dd>Stopper (fin d'impro + musique de transition)</dd>
@@ -268,7 +270,8 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="dmx.js?v=9"></script>
 <script src="scenemap.js?v=1"></script>
-<script src="main.js?v=5"></script>
+<script src="programme.js?v=1"></script>
+<script src="main.js?v=6"></script>
 <script src="spotify.js?v=5"></script>
 <script src="sequences.js?v=3"></script>
 <script src="keys.js?v=3"></script>

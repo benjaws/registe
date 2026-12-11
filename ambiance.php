@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/auth.php';
-require __DIR__ . '/settings_db.php';
-require __DIR__ . '/gemini_lib.php';
+require_once __DIR__ . '/settings_db.php';
+require_once __DIR__ . '/gemini_lib.php';
 require_login_api();
 // Ambiance : deux mots entendus → preset lumière + nappe sonore.
 //   GET  ?q=…                      suggestions (presets + ambiances apprises)
