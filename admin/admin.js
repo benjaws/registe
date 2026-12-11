@@ -379,16 +379,35 @@ async function loadFixtures() {
 loadFixtures();
 
 // ==== Plan de scène (zones des projecteurs, mesurées avec le téléphone : scene.php) ====
+// QR code temporaire : le téléphone ouvre la cartographie sans mot de passe (jeton valable 30 min)
+let planQrExp = 0, planQrTimer = null;
+async function makeStageQr() {
+    const box = document.getElementById('planQr');
+    if (!box) return;
+    let r;
+    try {
+        r = await fetch('../scene_map.php', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'token' }) }).then(x => x.json());
+    } catch (e) { box.textContent = 'QR indisponible'; return; }
+    if (!r.token) { box.textContent = r.error || 'QR indisponible'; return; }
+    const url = new URL('../scene.php?t=' + r.token, location.href).href;
+    document.getElementById('planUrl').href = url;
+    if (window.qrcode) {
+        const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+    }
+    planQrExp = r.expires * 1000;
+    const exp = document.getElementById('planQrExp');
+    exp.textContent = 'valable jusqu\'à ' + new Date(planQrExp).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' });
+    // Renouvelé tout seul juste avant l'expiration si la page reste ouverte
+    clearTimeout(planQrTimer);
+    planQrTimer = setTimeout(makeStageQr, Math.max(60000, planQrExp - Date.now() - 60000));
+}
+document.getElementById('planQrNew')?.addEventListener('click', e => { e.preventDefault(); makeStageQr(); });
 async function loadStagePlan() {
     const cv = document.getElementById('planCanvas');
     if (!cv || !window.Stage) return;
-    const url = new URL('../scene.php', location.href).href;
-    const a = document.getElementById('planUrl');
-    a.href = url; a.textContent = url;
-    if (window.qrcode) {
-        const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-        document.getElementById('planQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
-    }
+    if (!planQrExp || planQrExp - Date.now() < 5 * 60000) makeStageQr();
     let r;
     try { r = await fetch('../scene_map.php?c=' + Date.now(), { cache: 'no-store' }).then(x => x.json()); } catch (e) { return; }
     const map = r.map, esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

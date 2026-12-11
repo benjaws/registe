@@ -57,6 +57,7 @@ function current_show_id() {
     static $cache = null;
     if ($cache !== null) return $cache;
     ensure_shows();
+    if (!empty($GLOBALS['SCENE_GUEST'])) return $cache = $GLOBALS['SCENE_GUEST']['sid'];   // spectacle du QR code
     $aid = account_id();
     $id = account_setting('active_show');
     if ($id && show_exists($id, $aid)) return $cache = $id;

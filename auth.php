@@ -24,7 +24,11 @@ function current_account() {
     return $row;
 }
 
-function account_id() { $a = current_account(); return $a ? $a['id'] : null; }
+function account_id() {
+    // Téléphone entré par QR code (scene_access.php) : compte du QR, seulement sur scene_map.php
+    if (!empty($GLOBALS['SCENE_GUEST'])) return $GLOBALS['SCENE_GUEST']['aid'];
+    $a = current_account(); return $a ? $a['id'] : null;
+}
 function is_superadmin() { $a = current_account(); return $a && $a['role'] === 'superadmin'; }
 
 function login_account($email, $password) {

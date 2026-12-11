@@ -3,7 +3,14 @@ require __DIR__ . '/auth.php';
 require_once __DIR__ . '/settings_db.php';
 require_once __DIR__ . '/gemini_lib.php';
 require_once __DIR__ . '/shows_lib.php';
-require_login_api();
+require_once __DIR__ . '/scene_access.php';
+// Connecté, ou téléphone entré par le QR code temporaire (invité : plan de scène seulement)
+$guest = null;
+if (!current_account()) {
+    $guest = scene_guest();
+    if (!$guest) require_login_api();
+    scene_enter_guest($guest);
+}
 // Plan de scène du spectacle actif : quel projecteur éclaire quelle zone du plateau.
 // Le téléphone filme (scene.php), la régie allume les projecteurs un par un (le DMX ne sort que du PC).
 //
@@ -15,6 +22,7 @@ require_login_api();
 //   POST {action:'save', photo, annotated, fixtures}            → zones nommées (Gemini, sinon géométrie)
 //   POST {action:'edit', id, side, depth, role, label}           correction à la main
 //   POST {action:'clear'}                                        oublie le plan
+//   POST {action:'token'}                                        QR code temporaire pour le téléphone
 
 $aid = account_id();
 $relayFile = __DIR__ . '/data/calib_state_' . $aid . '.json';
@@ -138,7 +146,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         out(['active' => $now < ($st['activeUntil'] ?? 0), 'cmd' => $st['cmd'], 'ack' => $st['ack'],
              'mapTs' => $st['mapTs'] ?? 0, 'now' => $now]);
     }
-    out(['map' => load_map(), 'hasPhoto' => is_file($photoFile), 'llm' => gemini_key() !== '']);
+    $st = db()->prepare('SELECT id, name FROM fixtures WHERE account_id = ? AND show_id = ? ORDER BY position, address');
+    $st->bindValue(1, $aid, SQLITE3_TEXT);
+    $st->bindValue(2, $sid, SQLITE3_TEXT);
+    $res = $st->execute();
+    $fx = [];
+    while ($r = $res->fetchArray(SQLITE3_ASSOC)) $fx[] = $r;
+    $show = db()->prepare('SELECT name FROM shows WHERE id = ? AND account_id = ?');
+    $show->bindValue(1, $sid, SQLITE3_TEXT);
+    $show->bindValue(2, $aid, SQLITE3_TEXT);
+    $sr = $show->execute()->fetchArray(SQLITE3_ASSOC);
+    out(['map' => load_map(), 'hasPhoto' => is_file($photoFile), 'llm' => gemini_key() !== '',
+         'fixtures' => $fx, 'show' => $sr ? $sr['name'] : '', 'guest' => (bool)$guest]);
 }
 
 // ---------------------------------------------------------------- POST
@@ -146,6 +165,13 @@ header('Content-Type: application/json; charset=utf-8');
 $input = json_decode(file_get_contents('php://input'), true) ?: [];
 session_write_close();
 $action = $input['action'] ?? '';
+// L'invité (QR code) ne fait que cartographier : ni effacer le plan, ni jouer la régie, ni créer d'autres QR
+if ($guest && !in_array($action, ['cmd', 'save', 'edit'], true)) fail(403, 'Action réservée à la régie');
+
+if ($action === 'token') {
+    [$token, $exp] = scene_token_create($aid, $sid);
+    out(['token' => $token, 'expires' => $exp, 'ttl' => SCENE_TOKEN_TTL]);
+}
 
 if ($action === 'cmd') {
     $mode = $input['mode'] ?? '';

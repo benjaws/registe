@@ -1,4 +1,21 @@
-<?php require __DIR__ . '/auth.php'; require_login_page(); ?>
+<?php
+require __DIR__ . '/auth.php';
+require_once __DIR__ . '/scene_access.php';
+// Connecté, ou entré par le QR code temporaire des Paramètres (sans mot de passe)
+$guest = false;
+if (!current_account()) {
+    if (isset($_GET['t'])) {
+        if (scene_token_redeem($_GET['t'])) { header('Location: scene.php'); exit; }   // jeton retiré de l'adresse
+    }
+    if (!scene_guest()) { ?>
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Régiste — Plan de scène</title><style>body{margin:0;background:#0b0b0f;color:#eee;font:16px/1.5 system-ui,sans-serif;padding:24px}a{color:#eec41e}</style></head>
+<body><h2>⏱ QR code expiré</h2><p>Ce lien n'est plus valable. Sur le PC : <b>Paramètres → Projecteurs → Plan de scène</b>, scanne le nouveau QR code.</p>
+<p>Ou <a href="login.php">connecte-toi</a>.</p></body></html>
+<?php exit; }
+    $guest = true;
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -69,7 +86,7 @@
         <div id="fxList"></div>
         <div class="row"><button class="sec" id="againBtn">↻ Refaire la cartographie</button></div>
     </div>
-    <p class="muted" style="margin-top:18px"><a href="regie.php">← Régie</a></p>
+    <?php if (!$guest): ?><p class="muted" style="margin-top:18px"><a href="regie.php">← Régie</a></p><?php endif; ?>
 </main>
 
 <script src="stage.js?v=1"></script>
@@ -346,12 +363,14 @@
 
     (async function init() {
         try {
-            fixtures = await fetch('data/fixtures.json.php?' + Date.now(), { cache: 'no-store' }).then(r => r.json());
             const r = await fetch('scene_map.php?c=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
+            if (r.error) throw new Error(r.error);
+            fixtures = r.fixtures || [];
+            if (r.show) document.querySelector('h1').textContent = '📷 Plan de scène — ' + r.show;
             map = r.map ? Object.assign(r.map, { llm: r.llm }) : { llm: r.llm };
             if (r.map) { await renderResult(); status('Plan actuel. Corrige une zone ci-dessous ou refais la cartographie.'); }
             else status('Ouvre la caméra pour commencer.');
-        } catch (e) { status('Serveur injoignable.', 'err'); }
+        } catch (e) { status(esc(/fetch/i.test(e.message) ? 'Serveur injoignable.' : e.message), 'err'); }
     })();
 })();
 </script>

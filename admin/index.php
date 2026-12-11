@@ -280,7 +280,8 @@
                 </div>
                 <div class="col-12 col-md-4 text-center">
                   <div id="planQr" class="d-inline-block bg-white p-2 rounded-3"></div>
-                  <div class="small mt-1">Scanne avec le téléphone, ou ouvre :<br><a id="planUrl" href="../scene.php" target="_blank"></a></div>
+                  <div class="small mt-1">Scanne avec le téléphone : pas besoin de mot de passe.<br>
+                    <span id="planQrExp" class="text-muted"></span> · <a href="#" id="planQrNew">nouveau QR</a> · <a id="planUrl" href="../scene.php" target="_blank">ouvrir ici</a></div>
                   <div class="small text-muted mt-1">La régie doit rester ouverte sur ce PC, lumières connectées.</div>
                   <button type="button" id="planClear" class="btn btn-sm btn-outline-danger mt-2" style="display:none">Oublier le plan</button>
                 </div>
@@ -388,7 +389,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="../stage.js?v=1"></script>
-<script src="admin.js?v=4"></script>
+<script src="admin.js?v=5"></script>
 <script src="shows-admin.js?v=1"></script>
 <script src="../sequences.js?v=3"></script>
 <script src="sequences-admin.js?v=1"></script>
