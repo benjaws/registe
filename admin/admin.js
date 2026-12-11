@@ -377,3 +377,39 @@ async function loadFixtures() {
     list.innerHTML = html || '<tr><td colspan="5" class="text-muted">Aucun projecteur. Ajoutes-en un ci-dessus.</td></tr>';
 }
 loadFixtures();
+
+// ==== Plan de scène (zones des projecteurs, mesurées avec le téléphone : scene.php) ====
+async function loadStagePlan() {
+    const cv = document.getElementById('planCanvas');
+    if (!cv || !window.Stage) return;
+    const url = new URL('../scene.php', location.href).href;
+    const a = document.getElementById('planUrl');
+    a.href = url; a.textContent = url;
+    if (window.qrcode) {
+        const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+        document.getElementById('planQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+    }
+    let r;
+    try { r = await fetch('../scene_map.php?c=' + Date.now(), { cache: 'no-store' }).then(x => x.json()); } catch (e) { return; }
+    const map = r.map, esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    document.getElementById('planClear').style.display = map ? '' : 'none';
+    document.getElementById('planEmpty').style.display = map ? 'none' : '';
+    cv.style.display = map && r.hasPhoto ? '' : 'none';
+    document.getElementById('planDesc').textContent = map ? [map.stage, new Date(map.updated).toLocaleString('fr-CH'),
+        map.source === 'gemini' ? 'zones nommées par Gemini' : 'zones déduites de la position'].filter(Boolean).join(' · ') : '';
+    document.getElementById('planList').innerHTML = map ? Object.values(map.fixtures).sort((x, y) => x.n - y.n)
+        .map(f => `<li><span style="display:inline-block;width:.8em;height:.8em;border-radius:50%;background:${Stage.color(f.n)}"></span>
+            <b>${f.n}. ${esc(f.name)}</b> — ${esc(f.label)}</li>`).join('') : '';
+    if (map && r.hasPhoto) {
+        const img = new Image();
+        img.src = '../scene_map.php?photo=1&c=' + Date.now();
+        img.decode().then(() => Stage.draw(cv, img, map.fixtures, { labels: true })).catch(() => {});
+    }
+}
+document.getElementById('planClear')?.addEventListener('click', async () => {
+    if (!confirm('Oublier le plan de scène ? La régie perdra les boutons de zones.')) return;
+    await fetch('../scene_map.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) });
+    loadStagePlan();
+});
+loadStagePlan();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadStagePlan(); });

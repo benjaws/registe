@@ -7,6 +7,8 @@
 # === Données runtime (ne jamais publier : PII, hash de mots de passe) ===
 *.sqlite
 data/chrono_state*.json
+data/calib_state*.json
+data/scene_*.jpg
 
 # === Médias utilisateurs (droits d'auteur) ===
 music/*.mp3

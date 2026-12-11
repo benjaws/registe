@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/auth.php';
 require __DIR__ . '/settings_db.php';
+require __DIR__ . '/gemini_lib.php';
 require_login_api();
 // Ambiance : deux mots entendus → preset lumière + nappe sonore.
 //   GET  ?q=…                      suggestions (presets + ambiances apprises)
@@ -28,20 +29,6 @@ $db->exec('CREATE TABLE IF NOT EXISTS ambiances (
 )');
 
 function fail($code, $msg) { http_response_code($code); echo json_encode(['error' => $msg], JSON_UNESCAPED_UNICODE); exit; }
-
-function env_value($key, $default = '') {
-    $v = getenv($key);
-    if ($v !== false && $v !== '') return $v;
-    static $env = null;
-    if ($env === null) {
-        $env = [];
-        $f = __DIR__ . '/.env';
-        if (is_file($f)) foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
-            if (preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/', $l, $m)) $env[$m[1]] = trim($m[2], " \t\"'");
-        }
-    }
-    return $env[$key] ?? $default;
-}
 
 // minuscules, sans accents ni ponctuation
 function amb_norm($s) {
@@ -207,12 +194,6 @@ function amb_json($s) {
     if (is_array($d)) return $d;
     $i = strpos($s, '{'); $j = strrpos($s, '}');
     return ($i !== false && $j > $i) ? json_decode(substr($s, $i, $j - $i + 1), true) : null;
-}
-
-// Clé du compte (Mon compte), sinon celle du serveur (.env)
-function gemini_key() {
-    static $k = null;
-    return $k ??= (account_setting('gemini_api_key') ?: env_value('GEMINI_API_KEY'));
 }
 
 $slim = fn($p) => ['id' => $p['id'], 'name' => $p['name'], 'emoji' => $p['emoji'] ?? '', 'score' => $p['score'] ?? null];

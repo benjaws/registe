@@ -230,6 +230,27 @@
               </table>
             </div>
             <small class="text-muted">L'« adresse DMX » est le 1er canal du projecteur. Le « type » décrit l'ordre de ses canaux. Les changements sont pris en compte sur la page principale après rechargement.</small>
+
+            <div id="plan" class="mt-4 p-3 border rounded-3" style="background:#f6f7f9">
+              <h5 class="mb-1">📷 Plan de scène</h5>
+              <p class="text-muted small mb-2">Le téléphone filme le plateau pendant que la régie allume chaque projecteur seul :
+                Régiste apprend quelle zone chacun éclaire (jardin, cour, avant-scène, face, contre…). La régie gagne alors des boutons
+                de zones et place mieux les couleurs des ambiances (les faces gardent la couleur la plus claire).</p>
+              <div class="row g-3 align-items-start">
+                <div class="col-12 col-md-8">
+                  <canvas id="planCanvas" class="w-100 rounded-3" style="background:#000;display:none"></canvas>
+                  <div id="planEmpty" class="text-muted small">Pas encore de plan.</div>
+                  <div id="planDesc" class="small text-muted mt-1"></div>
+                  <ul id="planList" class="small mt-2 mb-0 ps-3"></ul>
+                </div>
+                <div class="col-12 col-md-4 text-center">
+                  <div id="planQr" class="d-inline-block bg-white p-2 rounded-3"></div>
+                  <div class="small mt-1">Scanne avec le téléphone, ou ouvre :<br><a id="planUrl" href="../scene.php" target="_blank"></a></div>
+                  <div class="small text-muted mt-1">La régie doit rester ouverte sur ce PC, lumières connectées.</div>
+                  <button type="button" id="planClear" class="btn btn-sm btn-outline-danger mt-2" style="display:none">Oublier le plan</button>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="tab-pane fade" id="sequence" role="tabpanel">
             <div id="seqListView">
@@ -330,7 +351,9 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="admin.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="../stage.js?v=1"></script>
+<script src="admin.js?v=4"></script>
 <script src="../sequences.js?v=3"></script>
 <script src="sequences-admin.js?v=1"></script>
 <script src="sounds-admin.js?v=3"></script>
@@ -338,7 +361,14 @@
 <script>
   // Lien direct admin/#dock
   (function () {
-    const open = () => { if (location.hash === '#dock' && window.bootstrap) bootstrap.Tab.getOrCreateInstance(document.getElementById('dock-tab')).show(); };
+    const open = () => {
+      if (!window.bootstrap) return;
+      if (location.hash === '#dock') bootstrap.Tab.getOrCreateInstance(document.getElementById('dock-tab')).show();
+      if (location.hash === '#plan') {
+        bootstrap.Tab.getOrCreateInstance(document.getElementById('fixture-tab')).show();
+        setTimeout(() => document.getElementById('plan').scrollIntoView({ behavior: 'smooth' }), 200);
+      }
+    };
     window.addEventListener('hashchange', open);
     document.addEventListener('DOMContentLoaded', open);
   })();

@@ -137,6 +137,7 @@
           <div class="card-header d-flex justify-content-between align-items-center">
             <span>💡 Lumières (DMX)</span>
             <div class="d-flex align-items-center gap-2">
+              <a href="admin/#plan" target="registe-reglages" class="btn btn-sm btn-outline-secondary" title="Apprendre quelle zone chaque projecteur éclaire (avec le téléphone)">📷 Plan de scène</a>
               <button id="dmxConnect" class="btn btn-sm btn-outline-primary">🔌 Connecter</button>
               <span id="dmxStatus" class="badge bg-secondary">Non connecté</span>
             </div>
@@ -265,7 +266,8 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="dmx.js?v=8"></script>
+<script src="dmx.js?v=9"></script>
+<script src="scenemap.js?v=1"></script>
 <script src="main.js?v=5"></script>
 <script src="spotify.js?v=5"></script>
 <script src="sequences.js?v=3"></script>

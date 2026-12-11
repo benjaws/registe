@@ -70,7 +70,8 @@
         const hasDim = ('dim' in t);
         const f = hasDim ? 1 : masterLevel / 255;  // si canal dimmer, couleurs pleines + dimmer porte l'intensité
         // effet d'ambiance (feu, orage…) : facteur d'intensité et teinte éventuelle
-        const m = fx.mod == null ? 1 : fx.mod;
+        // × zone mise en avant (focusZone) : les projecteurs hors zone descendent
+        const m = (fx.mod == null ? 1 : fx.mod) * (fx.focus == null ? 1 : fx.focus);
         const c = (fx.tint || fx.color).map(v => v * m);
         if ('r' in t) universe[a + t.r] = clamp(c[0] * f);
         if ('g' in t) universe[a + t.g] = clamp(c[1] * f);
@@ -132,33 +133,47 @@
         cancelFades();
         blackout();
         await sleep(BLACK_HOLD_MS);
-        fixtures.forEach(fx => { fx.color = WARM.slice(); });
+        focusKey = null; markZoneButtons();
+        fixtures.forEach(fx => { fx.color = WARM.slice(); fx.focus = 1; });
         clearBlack();
         refresh();
     }
 
     // --- Chargement des projecteurs ---
-    const fixSig = l => JSON.stringify(l.map(f => [f.id, f.name, f.address, f.type]));
+    const fixSig = l => JSON.stringify(l.map(f => [f.id, f.name, f.address, f.type, f.zone && f.zone.label, f.zone && f.zone.side]));
     async function fetchFixtures() {
-        let list = null;
+        let list = null, zones = {};
         try {
-            const res = await fetch('data/fixtures.json.php?' + Date.now(), { cache: 'no-store' });
+            const [res, sm] = await Promise.all([
+                fetch('data/fixtures.json.php?' + Date.now(), { cache: 'no-store' }),
+                fetch('scene_map.php?c=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+            ]);
             if (res.ok) list = await res.json();
+            if (sm && sm.map && sm.map.fixtures) zones = sm.map.fixtures;
         } catch (e) { /* fallback ci-dessous */ }
         if (!Array.isArray(list) || !list.length) list = DEFAULT_FIXTURES;
-        return list.map((f, i) => ({
+        const out = list.map((f, i) => ({
             id: f.id || ('idx' + i), name: f.name, address: parseInt(f.address, 10),
             type: FIXTURE_TYPES[f.type] ? f.type : 'RGBW',
-            color: WARM.slice(),
+            color: WARM.slice(), focus: 1,
+            zone: zones[f.id] ? (({ side, depth, role, label, cx, seen }) => ({ side, depth, role, label, cx, seen }))(zones[f.id]) : null,
         }));
+        // Rang de gauche (jardin) à droite (cour) d'après le plan de scène ; sans plan, l'ordre de la liste
+        const byX = out.map((fx, i) => ({ fx, x: fx.zone && fx.zone.seen ? fx.zone.cx : 2 + i / 100 }))
+            .sort((a, b) => a.x - b.x);
+        byX.forEach((o, k) => { o.fx.ord = k; });
+        return out;
     }
+    const hasMap = () => fixtures.some(fx => fx.zone);
     async function loadFixtures() { fixtures = await fetchFixtures(); }
     // Retour sur l'onglet de la régie : on reconstruit seulement si les projecteurs ont changé
     // (couleurs gardées par projecteur, l'effet d'ambiance en cours s'arrête)
     async function reloadFixtures() {
+        if (calibSaved) return;                 // pas pendant une cartographie
         const next = await fetchFixtures();
         if (fixSig(next) === fixSig(fixtures)) return;
         stopEffect();
+        focusKey = null;
         const old = new Map(fixtures.map(fx => [fx.id, fx.color]));
         next.forEach(fx => { if (old.has(fx.id)) fx.color = old.get(fx.id).slice(); });
         fixtures = next;
@@ -231,7 +246,8 @@
             }, 25);
         });
     }
-    function cancelFades() { Array.from(anims.values()).forEach(a => a.done()); stopEffect(); }
+    // Les fondus de zone (focus:…) continuent : la zone mise en avant survit aux changements de couleur
+    function cancelFades() { Array.from(anims.entries()).forEach(([k, a]) => { if (!k.startsWith('focus:')) a.done(); }); stopEffect(); }
 
     // 'froid' | 'chaud' | … ou '#rrggbb' → [r, g, b, w]
     function colorValue(c) {
@@ -288,7 +304,7 @@
                     case 'fire':      smooth[i] += (0.55 + Math.random() * 0.45 - smooth[i]) * 0.35; m = smooth[i]; break;
                     case 'candle':    smooth[i] += (0.8 + Math.random() * 0.2 - smooth[i]) * 0.08; m = smooth[i]; break;
                     case 'pulse':     m = 0.55 + 0.45 * Math.sin(t * Math.PI / 2); break;
-                    case 'wave':      m = 0.5 + 0.5 * Math.sin(t * Math.PI / 3 + i * 1.3); break;
+                    case 'wave':      m = 0.5 + 0.5 * Math.sin(t * Math.PI / 3 + (fx.ord ?? i) * 1.3); break;
                     case 'heartbeat': { const p = t % 1.1;
                         m = 0.25 + 0.75 * (Math.exp(-(((p - 0.05) / 0.06) ** 2)) + 0.7 * Math.exp(-(((p - 0.3) / 0.06) ** 2))); break; }
                     case 'flicker':   m = Math.random() < 0.06 ? 0.1 : 1; break;
@@ -307,6 +323,21 @@
         const w = Math.min(c[0], c[1], c[2]);
         return [c[0] - w, c[1] - w, c[2] - w, w];
     }
+    // Couleur de chaque projecteur. Avec un plan de scène : les faces prennent la couleur la plus claire
+    // (les visages restent lisibles), les autres se répartissent de jardin à cour. Sans plan : en alternance.
+    function sceneColors(cols) {
+        if (!hasMap() || cols.length < 2) return (fx, i) => cols[i % cols.length];
+        const lum = c => { const v = colorValue(c); return 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]; };
+        const faces = fixtures.filter(fx => fx.zone && fx.zone.role === 'face');
+        const others = fixtures.filter(fx => !faces.includes(fx)).sort((a, b) => a.ord - b.ord);
+        if (!faces.length || !others.length) {
+            return fx => cols[Math.min(cols.length - 1, Math.floor(fx.ord * cols.length / fixtures.length))];
+        }
+        const light = cols.slice().sort((a, b) => lum(b) - lum(a))[0];
+        const rest = cols.filter(c => c !== light);
+        return fx => faces.includes(fx) ? light
+            : rest[Math.min(rest.length - 1, Math.floor(others.indexOf(fx) * rest.length / others.length))];
+    }
     function setScene(scene) {
         if (!running) return false;
         cancelFades();
@@ -314,19 +345,82 @@
         const cols = (scene.colors && scene.colors.length) ? scene.colors : ['#ffc489'];
         const ms = Math.max(0, (+scene.fade || 0) * 1000);
         const level = Math.max(0, Math.min(100, scene.intensity == null ? 80 : +scene.intensity)) / 100;
+        const pick = sceneColors(cols);
         fixtures.forEach((fx, i) => {
-            const from = fx.color.slice(), to = hexFor(fx, cols[i % cols.length], level);
+            const from = fx.color.slice(), to = hexFor(fx, pick(fx, i), level);
             runAnim('fx:' + fx.id, ms, k => { fx.color = from.map((v, j) => v + ((to[j] || 0) - v) * k); });
         });
         startEffect(scene.effect);
         return true;
     }
 
+    // --- Plan de scène : calibration pilotée depuis le téléphone (scene.php) ---
+    // Le téléphone demande : tout en blanc, noir, un seul projecteur, fin. On restaure ensuite l'état d'avant.
+    let calibSaved = null;
+    function calib(mode, id) {
+        if (!running) return 'Lumières non connectées dans la régie';
+        if (mode === 'end') { calibEnd(); return null; }
+        if (!calibSaved) calibSaved = { colors: fixtures.map(fx => fx.color.slice()), focus: fixtures.map(fx => fx.focus),
+                                        master: masterLevel, black: isBlack };
+        if (mode === 'solo' && !fixtures.some(fx => fx.id === id)) return 'Projecteur inconnu dans la régie (recharge la page)';
+        Array.from(anims.values()).forEach(a => a.done());
+        stopEffect();
+        focusKey = null; markZoneButtons();
+        isBlack = false; masterLevel = 255;
+        fixtures.forEach(fx => {
+            fx.focus = 1;
+            fx.color = (mode === 'all' || (mode === 'solo' && fx.id === id)) ? [255, 255, 255, 255] : [0, 0, 0, 0];
+        });
+        refresh();
+        return null;
+    }
+    function calibEnd() {
+        if (!calibSaved) return;
+        const s = calibSaved; calibSaved = null;
+        fixtures.forEach((fx, i) => { if (s.colors[i]) { fx.color = s.colors[i]; fx.focus = s.focus[i]; } });
+        masterLevel = s.master; isBlack = s.black;
+        setBlackBtn(isBlack);
+        const sl = document.getElementById('dmxMaster'); if (sl) sl.value = String(masterLevel);
+        setLevelLabel();
+        refresh();
+    }
+    const isCalibrating = () => !!calibSaved;
+
+    // --- Zones : mettre en avant une zone du plateau (les autres projecteurs descendent à 12 %) ---
+    const ZONES = [
+        { k: 'side:jardin', label: 'Jardin' }, { k: 'side:centre', label: 'Centre' }, { k: 'side:cour', label: 'Cour' },
+        { k: 'depth:avant', label: 'Avant-scène' }, { k: 'depth:fond', label: 'Fond' },
+        { k: 'role:face', label: 'Faces' }, { k: 'role:contre', label: 'Contres' },
+    ];
+    const inZone = (fx, key) => { const [f, v] = key.split(':'); return !!fx.zone && fx.zone[f] === v; };
+    let focusKey = null;
+    function focusZone(key, ms = 600) {
+        if (!running) return false;
+        focusKey = (key && key !== focusKey) ? key : null;
+        clearBlack();
+        fixtures.forEach(fx => {
+            const to = !focusKey || inZone(fx, focusKey) ? 1 : 0.12, from = fx.focus == null ? 1 : fx.focus;
+            runAnim('focus:' + fx.id, ms, k => { fx.focus = from + (to - from) * k; });
+        });
+        markZoneButtons();
+        return true;
+    }
+    function markZoneButtons() {
+        document.querySelectorAll('[data-zone]').forEach(b => {
+            const on = b.dataset.zone === (focusKey || 'all');
+            b.classList.toggle('btn-dark', on); b.classList.toggle('btn-outline-dark', !on);
+        });
+    }
+    function availableZones() {
+        return ZONES.filter(z => { const n = fixtures.filter(fx => inZone(fx, z.k)).length; return n > 0 && n < fixtures.length; });
+    }
+
     // --- API ---
     window.DMX = {
         connect, endOfImpro, applyColor, toggleBlackout, warmWhite,
         fadeColor, fadeMaster, lightsOn, blackout: blackoutNow, cancelFades, setScene, stopEffect,
-        getFixtures: () => fixtures.map(fx => ({ id: fx.id, name: fx.name })),
+        calib, isCalibrating, focusZone, zones: availableZones, reloadFixtures,
+        getFixtures: () => fixtures.map(fx => ({ id: fx.id, name: fx.name, zone: fx.zone })),
         isConnected: () => running,
     };
 
@@ -367,7 +461,14 @@
         if (showLabel) {
             const lab = document.createElement('div');
             lab.textContent = name;
-            lab.title = name;
+            const z = typeof target === 'number' && fixtures[target] && fixtures[target].zone;
+            lab.title = name + (z && z.label ? ' — ' + z.label : '');
+            if (z && z.label) {
+                const sub = document.createElement('div');
+                sub.textContent = '📍 ' + z.label;
+                sub.style.cssText = 'font-weight:500;font-size:.72rem;color:#6c7a89;overflow:hidden;text-overflow:ellipsis;';
+                lab.appendChild(sub);
+            }
             lab.style.cssText = 'width:92px;font-weight:700;font-size:.9rem;flex:0 0 auto;' +
                 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
             row.appendChild(lab);
@@ -404,6 +505,29 @@
         gGen.innerHTML = '<div class="dmx-group__title">🎛️ Général — tous les projecteurs</div>';
         gGen.appendChild(makeColorRow('all', 'Tous', false));
         left.appendChild(gGen);
+
+        // Groupe ZONES (seulement avec un plan de scène : Paramètres → Projecteurs → Plan de scène)
+        const zs = availableZones();
+        if (zs.length) {
+            const gZ = document.createElement('div');
+            gZ.className = 'dmx-group dmx-group--pars';
+            gZ.innerHTML = '<div class="dmx-group__title">📍 Zones — mettre en avant</div>';
+            const row = document.createElement('div');
+            row.className = 'd-flex gap-2 flex-wrap';
+            [{ k: 'all', label: 'Tout le plateau' }].concat(zs).forEach(z => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-outline-dark';
+                b.dataset.zone = z.k;
+                b.textContent = z.label;
+                b.title = z.k === 'all' ? 'Tous les projecteurs au même niveau' : 'Les autres projecteurs descendent à 12 %';
+                b.style.cssText = 'flex:1 1 90px;min-height:44px;font-weight:600;font-size:.88rem;border-radius:10px;';
+                b.addEventListener('click', () => focusZone(z.k === 'all' ? null : z.k));
+                row.appendChild(b);
+            });
+            gZ.appendChild(row);
+            left.appendChild(gZ);
+        }
 
         // Groupe PAR PROJECTEUR
         const gPars = document.createElement('div');
@@ -448,6 +572,7 @@
 
         host.appendChild(wrap);
         setLevelLabel();
+        markZoneButtons();
     }
 
     document.addEventListener('DOMContentLoaded', async function () {
