@@ -6,7 +6,7 @@
         const fader = $('musicVol'), label = $('musicVolLevel'), local = $('musicPlayer'), sp = $('spVol');
         if (!fader || !local) return;
         const isSpotify = () => { const m = $('spMini'); return !!m && m.style.display !== 'none'; };
-        const current = () => isSpotify() && sp ? +sp.value : Math.round(local.volume * 100);
+        const current = () => isSpotify() && sp ? +sp.value : RegisteVol.pos(local.volume);
         const show = v => { fader.value = String(v); label.textContent = v + '%'; };
         const refresh = () => show(current());
 
@@ -14,7 +14,7 @@
             const v = +fader.value;
             label.textContent = v + '%';
             if (isSpotify() && sp) { sp.value = String(v); sp.dispatchEvent(new Event('input')); }
-            else local.volume = v / 100;
+            else local.volume = RegisteVol.gain(v);
         });
         // Volume changé ailleurs (flèches ↑ ↓, fondu, commandes natives du lecteur)
         local.addEventListener('volumechange', () => { if (!isSpotify()) refresh(); });

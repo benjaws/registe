@@ -21,7 +21,7 @@
         if (!ctx) {
             ctx = new AudioContext();
             master = ctx.createGain();
-            master.gain.value = ($('ambVol') ? $('ambVol').value : 60) / 100;
+            master.gain.value = RegisteVol.gain($('ambVol') ? $('ambVol').value : 60);
             master.connect(ctx.destination);
         }
         if (ctx.state === 'suspended') ctx.resume();
@@ -222,7 +222,7 @@
             msg('Ambiance oubliée'); load();
         });
         $('ambStopSound').addEventListener('click', () => { stopSound(2); msg('Fond sonore coupé'); });
-        $('ambVol').addEventListener('input', e => { if (master) master.gain.value = e.target.value / 100; });
+        $('ambVol').addEventListener('input', e => { if (master) master.gain.value = RegisteVol.gain(e.target.value); });
         // A : aller au champ Ambiance (même hors du champ, comme les autres raccourcis)
         if (window.RegisteKeys) window.RegisteKeys.KEYS['a'] = focus;
     }

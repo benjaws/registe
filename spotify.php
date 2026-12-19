@@ -60,7 +60,8 @@
         <div class="card" id="setupError" style="display:none;color:#ff8080;"></div>
     </div>
 
-    <script src="spotify.js?v=2"></script>
+    <script src="volcurve.js?v=1"></script>
+    <script src="spotify.js?v=6"></script>
 <script src="backregie.js?v=1"></script>
 </body>
 </html>

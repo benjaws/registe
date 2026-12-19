@@ -217,7 +217,7 @@
             player = new Spotify.Player({
                 name: 'Régiste — Régie',
                 getOAuthToken: cb => { ensureToken().then(() => cb(token)).catch(() => cb(token)); },
-                volume: $('spVol').value / 100,
+                volume: RegisteVol.gain($('spVol').value),
             });
             player.addListener('ready', ({ device_id }) => { deviceId = device_id; msg(''); });
             player.addListener('not_ready', () => { deviceId = null; });
@@ -284,7 +284,7 @@
         };
         $('spNext').onclick = () => player && player.nextTrack();
         $('spPrev').onclick = () => player && player.previousTrack();
-        $('spVol').oninput = e => player && player.setVolume(e.target.value / 100);
+        $('spVol').oninput = e => player && player.setVolume(RegisteVol.gain(e.target.value));
         const seek = $('spSeek');
         seek.addEventListener('input', () => { seekDragging = true; });
         seek.addEventListener('change', async () => {

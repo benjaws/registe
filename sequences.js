@@ -94,7 +94,7 @@
         const sel = $('musicSelect');
         if (sel && Array.from(sel.options).some(o => o.value === step.file)) sel.value = step.file;
         a.src = BASE + 'music/' + step.file;
-        a.volume = Math.max(0, Math.min(1, (step.volume ?? 100) / 100));
+        a.volume = RegisteVol.gain(step.volume ?? 100);
         const go = () => { try { a.currentTime = step.start || 0; } catch (e) {} a.play().catch(() => {}); };
         if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
     }

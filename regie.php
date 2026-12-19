@@ -271,12 +271,13 @@
 <script src="dmx.js?v=11"></script>
 <script src="scenemap.js?v=1"></script>
 <script src="programme.js?v=1"></script>
+<script src="volcurve.js?v=1"></script>
 <script src="main.js?v=6"></script>
-<script src="spotify.js?v=5"></script>
-<script src="sequences.js?v=3"></script>
-<script src="keys.js?v=3"></script>
-<script src="ambiance.js?v=5"></script>
-<script src="musicvol.js?v=2"></script>
+<script src="spotify.js?v=6"></script>
+<script src="sequences.js?v=4"></script>
+<script src="keys.js?v=4"></script>
+<script src="ambiance.js?v=6"></script>
+<script src="musicvol.js?v=3"></script>
 <script src="dock.js?v=5"></script>
 </body>
 </html>

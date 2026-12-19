@@ -50,8 +50,9 @@
         volume(delta) {
             if (sp()) { toast('🔉 ' + sp().volume(delta * 100) + ' %'); return; }
             const a = localAudio(); if (!a) return;
-            a.volume = Math.max(0, Math.min(1, Math.round((a.volume + delta) * 100) / 100));
-            toast('🔉 ' + Math.round(a.volume * 100) + ' %');
+            const p = Math.max(0, Math.min(100, RegisteVol.pos(a.volume) + Math.round(delta * 100)));
+            a.volume = RegisteVol.gain(p);
+            toast('🔉 ' + p + ' %');
         },
     };
 
