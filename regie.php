@@ -268,7 +268,7 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="dmx.js?v=9"></script>
+<script src="dmx.js?v=11"></script>
 <script src="scenemap.js?v=1"></script>
 <script src="programme.js?v=1"></script>
 <script src="main.js?v=6"></script>

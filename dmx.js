@@ -68,22 +68,45 @@
         for (let k = 0; k < t.size; k++) universe[a + k] = 0; // reset de ses canaux
         if (isBlack) return;      // noir complet : tout à 0
         const hasDim = ('dim' in t);
-        const f = hasDim ? 1 : masterLevel / 255;  // si canal dimmer, couleurs pleines + dimmer porte l'intensité
+        const amb = !!lastScene;
+        // Ambiance : curseur à 50 % = intensité de l'ambiance, au-dessus on la pousse (jusqu'au double).
+        // Sinon : si canal dimmer, couleurs pleines + dimmer porte l'intensité.
+        const f = amb ? 1 : (hasDim ? 1 : masterLevel / 255);
         // effet d'ambiance (feu, orage…) : facteur d'intensité et teinte éventuelle
         // × zone mise en avant (focusZone) : les projecteurs hors zone descendent
         const m = (fx.mod == null ? 1 : fx.mod) * (fx.focus == null ? 1 : fx.focus);
-        const c = (fx.tint || fx.color).map(v => v * m);
+        let c = (fx.tint || fx.color).map(v => (v || 0) * m);
+        if (amb) {   // gain plafonné pour garder la teinte quand un canal sature
+            const g = Math.min(masterLevel / AMB_MID, 255 / Math.max(1, ...c));
+            c = c.map(v => v * g);
+        }
         if ('r' in t) universe[a + t.r] = clamp(c[0] * f);
         if ('g' in t) universe[a + t.g] = clamp(c[1] * f);
         if ('b' in t) universe[a + t.b] = clamp(c[2] * f);
         if ('w' in t) universe[a + t.w] = clamp((c[3] || 0) * f);
-        if (hasDim)   universe[a + t.dim] = masterLevel;
+        if (hasDim)   universe[a + t.dim] = amb ? 255 : masterLevel;
     }
     function refresh() { fixtures.forEach(writeFixture); }
 
     function setLevelLabel() {
         const l = document.getElementById('dmxLevel');
-        if (l) l.textContent = Math.round(masterLevel / 255 * 100) + '%';
+        if (l) l.textContent = Math.round(masterLevel / 255 * 100) + '%' + (lastScene ? ' · ambiance' : '');
+        const sl = document.getElementById('dmxMaster');
+        if (sl) sl.title = lastScene ? 'Ambiance : 50 % = son intensité, monte ou baisse à partir de là' : '';
+    }
+    function syncSlider() {
+        const sl = document.getElementById('dmxMaster');
+        if (sl) sl.value = String(masterLevel);
+        setLevelLabel();
+    }
+    // Ambiance : le curseur se place au milieu ; on rend son ancien niveau quand on quitte l'ambiance
+    const AMB_MID = 128;
+    let preAmbMaster = null;
+    function leaveScene() {
+        if (!lastScene) return;
+        lastScene = null;
+        if (preAmbMaster !== null) { masterLevel = preAmbMaster; preAmbMaster = null; }
+        syncSlider();
     }
 
     function setMaster(v) {
@@ -113,6 +136,7 @@
     function applyColor(target, name) {
         const c = PALETTE[name];
         if (!c || !running) return;
+        leaveScene();
         cancelFades();
         clearBlack();
         if (target === 'all') { fixtures.forEach(fx => { fx.color = c.slice(); }); }
@@ -121,6 +145,7 @@
     }
 
     function warmWhite() {
+        leaveScene();
         cancelFades();
         clearBlack();
         fixtures.forEach(fx => { fx.color = WARM.slice(); });
@@ -130,6 +155,7 @@
     // Fin d'impro : noir instantané, puis rallumage blanc chaud après 3 s
     async function endOfImpro() {
         if (!running) return;
+        leaveScene();
         cancelFades();
         blackout();
         await sleep(BLACK_HOLD_MS);
@@ -140,7 +166,9 @@
     }
 
     // --- Chargement des projecteurs ---
-    const fixSig = l => JSON.stringify(l.map(f => [f.id, f.name, f.address, f.type, f.zone && f.zone.label, f.zone && f.zone.side]));
+    // Signature : tout ce qui change la répartition des couleurs (zone, rôle, position jardin → cour)
+    const fixSig = l => JSON.stringify(l.map(f => [f.id, f.name, f.address, f.type, f.ord,
+        f.zone && [f.zone.label, f.zone.side, f.zone.depth, f.zone.role, f.zone.seen]]));
     async function fetchFixtures() {
         let list = null, zones = {};
         try {
@@ -179,6 +207,8 @@
         fixtures = next;
         buildControls();
         if (running) refresh();
+        // Nouveau plan de scène : l'ambiance en cours se redistribue sur les projecteurs
+        if (running && lastScene && !isBlack) setScene(Object.assign({}, lastScene, { fade: 1.5 }), true);
     }
 
     // --- Connexion ---
@@ -258,6 +288,7 @@
 
     function fadeColor(target, color, ms) {
         if (!running) return Promise.resolve();
+        leaveScene();
         stopEffect();
         clearBlack();
         const to = colorValue(color);
@@ -338,8 +369,15 @@
         return fx => faces.includes(fx) ? light
             : rest[Math.min(rest.length - 1, Math.floor(others.indexOf(fx) * rest.length / others.length))];
     }
-    function setScene(scene) {
+    // Dernière ambiance jouée : rejouée avec le nouveau plan après une cartographie (oubliée dès qu'on change les couleurs à la main)
+    let lastScene = null;
+    function setScene(scene, keepMaster) {
         if (!running) return false;
+        const am = anims.get('master'); if (am) am.done();
+        if (!lastScene) preAmbMaster = masterLevel;
+        lastScene = scene;
+        if (!keepMaster) masterLevel = AMB_MID;
+        syncSlider();
         cancelFades();
         clearBlack();
         const cols = (scene.colors && scene.colors.length) ? scene.colors : ['#ffc489'];
