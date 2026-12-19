@@ -30,7 +30,11 @@ if (!current_account()) {
         main { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
         h1 { font-size: 1.25rem; margin: 4px 0 2px; }
         .sub { color: #9aa3ad; font-size: .9rem; margin-bottom: 12px; }
-        .stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; }
+        .stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; max-height: 78vh; }
+        .rotate { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px;
+                  background: rgba(0,0,0,.78); color: #ffe39a; font-weight: 700; padding: 12px; }
+        .rotate b { font-size: 2.4rem; }
+        .lens { text-align: center; margin-top: 6px; }
         .stage video, .stage canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
         .stage canvas { position: absolute; inset: 0; }
         .status { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: #1a1d24; min-height: 44px; }
@@ -67,14 +71,18 @@ if (!current_account()) {
     <div class="stage" id="stage">
         <video id="video" playsinline muted autoplay></video>
         <canvas id="overlay"></canvas>
+        <div class="rotate" id="rotate" hidden><b>📱↻</b>Tourne le téléphone à l'horizontale<br>pour avoir tout le plateau.</div>
     </div>
+    <div class="row" id="lensRow" hidden><button class="sec" id="lensBtn">🔄 Changer d'objectif</button></div>
+    <div class="muted lens" id="lensInfo"></div>
 
     <div class="status" id="status">Chargement…</div>
 
     <div id="setup">
         <ol class="steps">
             <li>Sur le PC de la régie : Régiste ouvert, lumières <b>connectées</b>.</li>
-            <li>Pose le téléphone <b>dans le public</b>, bien calé, tout le plateau dans l'image.</li>
+            <li>Pose le téléphone <b>à l'horizontale</b> dans le public, bien calé, tout le plateau dans l'image.</li>
+            <li>Régiste prend l'objectif <b>grand-angle</b> s'il le trouve, dézoomé au maximum ; sinon « Changer d'objectif ».</li>
             <li>Salle dans le noir si possible (les lumières de service faussent la mesure).</li>
         </ol>
         <div class="row" id="camRow"><button class="sec" id="camBtn">📷 Ouvrir la caméra</button></div>
@@ -138,20 +146,83 @@ if (!current_account()) {
             return;
         }
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: false,
-                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+            await startStream(localStorage.getItem('registe-scene-cam') || null);
+            // Les noms des caméras ne sont lisibles qu'après l'autorisation : on cherche alors le grand-angle
+            await listBackCams();
+            if (!localStorage.getItem('registe-scene-cam')) {
+                const wide = backCams.find(d => WIDE_RE.test(d.label));
+                if (wide && wide.deviceId !== track.getSettings().deviceId) await startStream(wide.deviceId);
+            }
         } catch (e) {
             status('Caméra refusée ou indisponible (' + esc(e.message) + ').', 'err');
             return;
         }
+        clearOverlay();
+        $('camRow').hidden = true;
+        cameraReady();
+    }
+
+    // Objectif le plus large : caméra « ultra grand-angle » si le téléphone l'annonce, puis zoom au minimum
+    const WIDE_RE = /ultra|grand[\s-]?angle|wide.?angle|0[.,]5/i;
+    const FRONT_RE = /front|avant|user|selfie|facetime|facing front/i;
+    let backCams = [];
+    async function listBackCams() {
+        try {
+            const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+            backCams = all.filter(d => !FRONT_RE.test(d.label));
+            if (!backCams.length) backCams = all;
+        } catch (e) { backCams = []; }
+        $('lensRow').hidden = backCams.length < 2;
+    }
+    async function startStream(deviceId) {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        const size = { width: { ideal: 1920 }, height: { ideal: 1080 }, aspectRatio: { ideal: 16 / 9 } };
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+                video: deviceId ? { deviceId: { exact: deviceId }, ...size } : { facingMode: { ideal: 'environment' }, ...size } });
+        } catch (e) {
+            if (!deviceId) throw e;
+            localStorage.removeItem('registe-scene-cam');          // caméra mémorisée disparue
+            return startStream(null);
+        }
         track = stream.getVideoTracks()[0];
         $('video').srcObject = stream;
         await new Promise(r => $('video').readyState >= 2 ? r() : $('video').addEventListener('loadeddata', r, { once: true }));
-        clearOverlay();
-        $('camRow').hidden = true;
-        $('goBtn').disabled = !fixtures.length;
-        status(fixtures.length ? `Caméra prête. ${fixtures.length} projecteur(s) à cartographier.`
-                               : 'Aucun projecteur configuré (Paramètres → Projecteurs).', fixtures.length ? '' : 'err');
+        await zoomOut();
+        $('lensInfo').textContent = '📷 ' + (track.label || 'Caméra') + zoomInfo();
+    }
+    async function zoomOut() {
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (caps.zoom && caps.zoom.min != null) {
+            try { await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] }); } catch (e) {}
+        }
+    }
+    function zoomInfo() {
+        const z = track.getSettings ? track.getSettings().zoom : null;
+        return z ? ` — zoom ×${Math.round(z * 100) / 100}` : '';
+    }
+    async function nextLens() {
+        if (running || backCams.length < 2) return;
+        const cur = track.getSettings().deviceId;
+        const i = backCams.findIndex(d => d.deviceId === cur);
+        const next = backCams[(i + 1) % backCams.length];
+        try {
+            await startStream(next.deviceId);
+            localStorage.setItem('registe-scene-cam', next.deviceId);
+            cameraReady();
+        } catch (e) { status('Objectif indisponible (' + esc(e.message) + ').', 'err'); }
+    }
+
+    // Le plateau se filme à l'horizontale : en portrait, on bloque la cartographie
+    const landscape = () => { const v = video(); return v.videoWidth >= v.videoHeight; };
+    function cameraReady() {
+        if (!stream || running || !$('result').hidden) return;
+        const ok = landscape();
+        $('rotate').hidden = ok;
+        $('goBtn').disabled = !ok || !fixtures.length;
+        if (!ok) status('Tourne le téléphone <b>à l\'horizontale</b> pour filmer tout le plateau.', 'warn');
+        else status(fixtures.length ? `Caméra prête. ${fixtures.length} projecteur(s) à cartographier.`
+                                    : 'Aucun projecteur configuré (Paramètres → Projecteurs).', fixtures.length ? '' : 'err');
     }
 
     // Bloque exposition / balance des blancs / mise au point pour que toutes les mesures soient comparables
@@ -185,8 +256,11 @@ if (!current_account()) {
     function dims() { const v = video(); return { w: AW, h: Math.round(AW * v.videoHeight / v.videoWidth) }; }
     const work = document.createElement('canvas');
     // Luminance moyenne de n images successives, en AW × AH
+    let runDims = null;
     async function grab(n = 3) {
         const { w, h } = dims();
+        if (runDims && (runDims.w !== w || runDims.h !== h || !landscape()))
+            throw new Error('Le téléphone a tourné pendant la mesure. Remets-le à l\'horizontale, bien calé, et relance.');
         work.width = w; work.height = h;
         const g = work.getContext('2d', { willReadFrequently: true });
         const acc = new Float32Array(w * h);
@@ -262,7 +336,10 @@ if (!current_account()) {
         const measured = {};
         let photo = null;
         try {
+            if (!landscape()) throw new Error('Tourne le téléphone à l\'horizontale avant de lancer.');
+            runDims = dims();
             await unlockCamera();
+            await zoomOut();
             clearOverlay();
             status('Tous les projecteurs en blanc… la caméra s\'adapte.', '', 4);
             await relay('all');
@@ -316,7 +393,8 @@ if (!current_account()) {
             status(esc(e.message), 'err');
         } finally {
             running = false;
-            $('goBtn').disabled = false;
+            runDims = null;
+            $('goBtn').disabled = !landscape();
             try { wake && wake.release(); } catch (e) {}
         }
     }
@@ -353,11 +431,13 @@ if (!current_account()) {
     $('fxList').addEventListener('change', e => { const row = e.target.closest('.fx'); if (row) edit(row, e.target.dataset.k === 'label'); });
 
     $('camBtn').addEventListener('click', openCamera);
+    $('lensBtn').addEventListener('click', nextLens);
+    $('video').addEventListener('resize', cameraReady);        // rotation du téléphone
     $('goBtn').addEventListener('click', run);
     $('againBtn').addEventListener('click', async () => {
         $('result').hidden = true; $('setup').hidden = false; clearOverlay();
         $('video').style.visibility = '';
-        if (!stream) await openCamera(); else status('Caméra prête.');
+        if (!stream) await openCamera(); else cameraReady();
     });
     window.addEventListener('pagehide', () => { if (running) endRelay(); });
 
