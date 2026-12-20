@@ -11,8 +11,20 @@ function db() {
     if (!$db) {
         $db = new SQLite3(__DIR__ . '/data/impro.sqlite');
         $db->busyTimeout(4000);
+        ensure_account_activity_columns($db);
     }
     return $db;
+}
+
+// Colonnes de suivi d'activité (ajoutées à la volée sur les bases existantes)
+function ensure_account_activity_columns($db) {
+    $cols = [];
+    $res = $db->query('PRAGMA table_info(accounts)');
+    if (!$res) return;
+    while ($c = $res->fetchArray(SQLITE3_ASSOC)) $cols[] = $c['name'];
+    if (!$cols) return;   // base pas encore initialisée
+    if (!in_array('last_login_at', $cols, true)) $db->exec('ALTER TABLE accounts ADD COLUMN last_login_at TEXT');
+    if (!in_array('last_seen_at', $cols, true)) $db->exec('ALTER TABLE accounts ADD COLUMN last_seen_at TEXT');
 }
 
 function current_account() {
@@ -21,6 +33,14 @@ function current_account() {
     $st->bindValue(1, $_SESSION['account_id'], SQLITE3_TEXT);
     $row = $st->execute()->fetchArray(SQLITE3_ASSOC);
     if (!$row || $row['status'] !== 'active') return null;
+    // Dernière activité, écrite au plus toutes les 5 minutes
+    static $touched = false;
+    if (!$touched && (empty($row['last_seen_at']) || strtotime($row['last_seen_at']) < time() - 300)) {
+        $touched = true;
+        $u = db()->prepare('UPDATE accounts SET last_seen_at = ? WHERE id = ?');
+        $u->bindValue(1, date('c'), SQLITE3_TEXT); $u->bindValue(2, $row['id'], SQLITE3_TEXT);
+        $u->execute();
+    }
     return $row;
 }
 
@@ -41,6 +61,10 @@ function login_account($email, $password) {
     if ($row['status'] === 'suspended') return ['ok' => false, 'error' => 'Compte suspendu.'];
     session_regenerate_id(true);
     $_SESSION['account_id'] = $row['id'];
+    $now = date('c');
+    $u = db()->prepare('UPDATE accounts SET last_login_at = ?, last_seen_at = ? WHERE id = ?');
+    $u->bindValue(1, $now, SQLITE3_TEXT); $u->bindValue(2, $now, SQLITE3_TEXT); $u->bindValue(3, $row['id'], SQLITE3_TEXT);
+    $u->execute();
     return ['ok' => true, 'account' => $row];
 }
 
@@ -105,17 +129,105 @@ function base_url() {
     return $scheme . '://' . $host . $dir . '/';
 }
 
+// Lecture du .env (SMTP_*), même logique que env_value() de gemini_lib.php
+function mail_env($key, $default = '') { return app_env($key, $default); }
+function app_env($key, $default = '') {
+    $v = getenv($key);
+    if ($v !== false && $v !== '') return $v;
+    static $env = null;
+    if ($env === null) {
+        $env = [];
+        $f = __DIR__ . '/.env';
+        if (is_file($f)) foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
+            if (preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/', $l, $m)) $env[$m[1]] = trim($m[2], " \t\"'");
+        }
+    }
+    return $env[$key] ?? $default;
+}
+
 function send_mail($to, $subject, $body) {
     if (!$to) return false;
-    $from = mail_config()['from'] ?? ('Régiste <no-reply@' . mail_host() . '>');
+    $smtpUser = app_env('SMTP_USER');
+    $from = mail_config()['from'] ?? ($smtpUser ? "Régiste <$smtpUser>" : ('Régiste <no-reply@' . mail_host() . '>'));
+    $subjectEnc = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    if (app_env('SMTP_HOST') && $smtpUser) {
+        $ok = smtp_send($to, $from, $subjectEnc, $body);
+        if (!$ok) error_log("Régiste : échec d'envoi SMTP vers $to");
+        return $ok;
+    }
     $headers = [
         'From: ' . $from,
         'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: 8bit',
     ];
-    $subjectEnc = '=?UTF-8?B?' . base64_encode($subject) . '?=';
     return @mail($to, $subjectEnc, $body, implode("\r\n", $headers));
+}
+
+// Envoi SMTP minimal (SSL implicite sur 465, sinon STARTTLS), AUTH LOGIN.
+function smtp_send($to, $from, $subjectEnc, $body) {
+    $host = app_env('SMTP_HOST');
+    $port = (int) app_env('SMTP_PORT', '465');
+    $user = app_env('SMTP_USER');
+    $pass = app_env('SMTP_PASS');
+    $remote = ($port === 465 ? 'ssl://' : 'tcp://') . $host . ':' . $port;
+    $fp = @stream_socket_client($remote, $errno, $errstr, 15);
+    if (!$fp) { error_log("Régiste SMTP : connexion impossible ($errstr)"); return false; }
+    stream_set_timeout($fp, 20);
+    $read = function () use ($fp) {
+        $data = '';
+        while (($line = fgets($fp, 1024)) !== false) {
+            $data .= $line;
+            if (strlen($line) < 4 || $line[3] === ' ') break;
+        }
+        return $data;
+    };
+    $cmd = function ($line, $expect) use ($fp, $read) {
+        if ($line !== null) fwrite($fp, $line . "\r\n");
+        $resp = $read();
+        if ((int) substr($resp, 0, 3) !== $expect) {
+            error_log('Régiste SMTP : réponse inattendue « ' . trim($resp) . ' »');
+            return false;
+        }
+        return true;
+    };
+    $ehlo = 'EHLO ' . (gethostname() ?: 'localhost');
+    $ok = $cmd(null, 220) && $cmd($ehlo, 250);
+    if ($ok && $port !== 465) {
+        $ok = $cmd('STARTTLS', 220)
+            && stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)
+            && $cmd($ehlo, 250);
+    }
+    preg_match('/<([^>]+)>/', $from, $m);
+    $fromAddr = $m[1] ?? $from;
+    $ok = $ok
+        && $cmd('AUTH LOGIN', 334)
+        && $cmd(base64_encode($user), 334)
+        && $cmd(base64_encode($pass), 235)
+        && $cmd("MAIL FROM:<$fromAddr>", 250)
+        && $cmd("RCPT TO:<$to>", 250)
+        && $cmd('DATA', 354);
+    if ($ok) {
+        $fromHeader = preg_match('/^(.*?)\s*<(.+)>$/', $from, $fm)
+            ? '=?UTF-8?B?' . base64_encode($fm[1]) . '?= <' . $fm[2] . '>' : $from;
+        $domain = substr(strrchr($fromAddr, '@'), 1) ?: 'localhost';
+        $headers = [
+            'Date: ' . date('r'),
+            'From: ' . $fromHeader,
+            'To: <' . $to . '>',
+            'Subject: ' . $subjectEnc,
+            'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $domain . '>',
+            'MIME-Version: 1.0',
+            'Content-Type: text/plain; charset=UTF-8',
+            'Content-Transfer-Encoding: base64',
+        ];
+        $msg = implode("\r\n", $headers) . "\r\n\r\n"
+             . rtrim(chunk_split(base64_encode($body), 76, "\r\n")) . "\r\n.";
+        $ok = $cmd($msg, 250);
+    }
+    fwrite($fp, "QUIT\r\n");
+    fclose($fp);
+    return $ok;
 }
 
 // E-mails des super-admins actifs (destinataires des alertes d'inscription)

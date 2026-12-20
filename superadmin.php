@@ -48,10 +48,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'delete' && $id) {
         if ($id === $me['id']) { flash('danger', 'Tu ne peux pas supprimer ton propre compte.'); }
         else {
-            foreach (['categories', 'musics', 'fixtures'] as $t) {
+            // Toutes les données du compte, clé Gemini comprise
+            foreach (['categories', 'musics', 'fixtures', 'sequences', 'ambiances', 'shows',
+                      'account_settings', 'dock_layouts', 'scene_tokens'] as $t) {
+                if (!db()->querySingle("SELECT 1 FROM sqlite_master WHERE type='table' AND name='$t'")) continue;
                 $st = db()->prepare("DELETE FROM $t WHERE account_id=?"); $st->bindValue(1, $id); $st->execute();
             }
             $st = db()->prepare('DELETE FROM accounts WHERE id=?'); $st->bindValue(1, $id); $st->execute();
+            // Fichiers du compte (plan de scène, états, fonds sonores déposés)
+            if (preg_match('/^acc_[a-f0-9]+$/', $id)) {
+                foreach (glob(__DIR__ . "/data/*_{$id}*") ?: [] as $f) @unlink($f);
+                $dir = __DIR__ . "/nappes/$id";
+                if (is_dir($dir)) { foreach (glob("$dir/*") ?: [] as $f) @unlink($f); @rmdir($dir); }
+            }
             flash('success', 'Compte et données supprimés.');
         }
     }
@@ -61,6 +70,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $accounts = [];
 $res = db()->query('SELECT * FROM accounts ORDER BY status, company');
 while ($r = $res->fetchArray(SQLITE3_ASSOC)) $accounts[] = $r;
+
+// Statistiques par compte (comptages seulement : aucune valeur de réglage n'est lue)
+function count_by_account($table, $where = '') {
+    $out = [];
+    if (!db()->querySingle("SELECT 1 FROM sqlite_master WHERE type='table' AND name='$table'")) return $out;
+    $res = db()->query("SELECT account_id, COUNT(*) AS n FROM $table WHERE account_id IS NOT NULL $where GROUP BY account_id");
+    while ($r = $res->fetchArray(SQLITE3_ASSOC)) $out[$r['account_id']] = (int) $r['n'];
+    return $out;
+}
+$stats = [
+    'shows'      => count_by_account('shows'),
+    'fixtures'   => count_by_account('fixtures'),
+    'ambiances'  => count_by_account('ambiances'),
+    'sequences'  => count_by_account('sequences'),
+    'categories' => count_by_account('categories', 'AND active = 1'),
+    'musics'     => count_by_account('musics', 'AND active = 1'),
+    'gemini'     => count_by_account('account_settings', "AND name = 'gemini_api_key'"),
+];
+function when($iso) {
+    if (!$iso) return '<span class="text-muted">pas encore connue</span><br><small class="text-muted">(suivi depuis le 20/12/2026)</small>';
+    $t = strtotime($iso); $d = time() - $t;
+    if ($d < 600) $rel = "à l'instant";
+    elseif ($d < 3600) $rel = 'il y a ' . floor($d / 60) . ' min';
+    elseif ($d < 86400) $rel = 'il y a ' . floor($d / 3600) . ' h';
+    else $rel = 'il y a ' . floor($d / 86400) . ' j';
+    return '<span title="' . date('d/m/Y H:i', $t) . '">' . $rel . '</span><br><small class="text-muted">' . date('d/m/Y H:i', $t) . '</small>';
+}
 $flash = $_SESSION['flash'] ?? null; unset($_SESSION['flash']);
 $badge = ['pending' => 'bg-warning text-dark', 'active' => 'bg-success', 'suspended' => 'bg-secondary'];
 $statusLabel = ['pending' => 'En attente', 'active' => 'Actif', 'suspended' => 'Suspendu'];
@@ -78,7 +114,7 @@ $statusLabel = ['pending' => 'En attente', 'active' => 'Actif', 'suspended' => '
 </head>
 <body>
 <div class="container-fluid py-4">
-  <div style="max-width:1100px;margin:0 auto;">
+  <div style="max-width:1400px;margin:0 auto;">
     <header class="app-header">
       <div class="brand"><img src="logo.svg" class="brand-logo" alt=""> Régiste</div>
       <div class="brand-sub">Super-administration</div>
@@ -91,20 +127,36 @@ $statusLabel = ['pending' => 'En attente', 'active' => 'Actif', 'suspended' => '
     <?php if ($flash): ?><div class="alert alert-<?= $flash['type'] ?>"><?= $flash['msg'] ?></div><?php endif; ?>
 
     <div class="row g-4">
-      <div class="col-12 col-lg-8">
+      <div class="col-12 col-xl-9">
         <div class="card shadow-sm">
           <div class="card-header">Comptes (<?= count($accounts) ?>)</div>
           <div class="card-body">
             <div class="table-responsive">
               <table class="table align-middle">
-                <thead><tr><th>Compagnie</th><th>E-mail</th><th>Statut</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Compagnie</th><th>Statut</th><th>Connexion</th><th>Usage</th><th>Actions</th></tr></thead>
                 <tbody>
                 <?php foreach ($accounts as $a): ?>
                   <tr>
                     <td><strong><?= htmlspecialchars($a['company']) ?></strong>
-                        <?php if ($a['role'] === 'superadmin'): ?><span class="badge bg-dark ms-1">super-admin</span><?php endif; ?></td>
-                    <td><?= htmlspecialchars($a['email']) ?></td>
+                        <?php if ($a['role'] === 'superadmin'): ?><span class="badge bg-dark ms-1">super-admin</span><?php endif; ?>
+                        <br><small class="text-muted"><?= htmlspecialchars($a['email']) ?></small>
+                        <br><small class="text-muted">inscrit le <?= date('d/m/Y', strtotime($a['created_at'])) ?></small></td>
                     <td><span class="badge <?= $badge[$a['status']] ?? 'bg-secondary' ?>"><?= $statusLabel[$a['status']] ?? $a['status'] ?></span></td>
+                    <td style="font-size:.85rem;white-space:nowrap;">
+                        <div>Dernière connexion :<br><?= when($a['last_login_at'] ?? '') ?></div>
+                        <?php if (!empty($a['last_seen_at']) && $a['last_seen_at'] !== ($a['last_login_at'] ?? '')): ?>
+                          <div class="mt-1">Dernière activité : <?= when($a['last_seen_at']) ?></div>
+                        <?php endif; ?>
+                    </td>
+                    <?php $n = fn($k) => $stats[$k][$a['id']] ?? 0; ?>
+                    <td style="font-size:.85rem;white-space:nowrap;">
+                        🎭 <?= $n('shows') ?> spectacle<?= $n('shows') > 1 ? 's' : '' ?><br>
+                        💡 <?= $n('fixtures') ?> projecteur<?= $n('fixtures') > 1 ? 's' : '' ?> DMX<br>
+                        🌲 <?= $n('ambiances') ?> ambiance<?= $n('ambiances') > 1 ? 's' : '' ?> apprise<?= $n('ambiances') > 1 ? 's' : '' ?><br>
+                        🎬 <?= $n('sequences') ?> séquence<?= $n('sequences') > 1 ? 's' : '' ?><br>
+                        🎲 <?= $n('categories') ?> catégorie<?= $n('categories') > 1 ? 's' : '' ?> · 🎵 <?= $n('musics') ?> musique<?= $n('musics') > 1 ? 's' : '' ?><br>
+                        🔑 Gemini : <?= $n('gemini') ? 'clé enregistrée' : '<span class="text-muted">aucune</span>' ?>
+                    </td>
                     <td>
                       <?php if ($a['id'] !== $me['id']): ?>
                       <div class="d-flex flex-wrap gap-1">
@@ -127,7 +179,7 @@ $statusLabel = ['pending' => 'En attente', 'active' => 'Actif', 'suspended' => '
         </div>
       </div>
 
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-xl-3">
         <div class="card shadow-sm">
           <div class="card-header">Créer un compte</div>
           <div class="card-body">
